@@ -494,8 +494,36 @@ export function StageScene3D({
         </div>
       </div>
 
-      {/* Atmosphere & Typewriter Titles */}
-      <div className="w-full">
+      {/* Elements + Atmosphere */}
+      <div className="w-full grid gap-4 lg:grid-cols-2">
+        <div className="neon-panel flex flex-col gap-4 rounded-2xl p-5">
+          <h3 className="flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary sm:justify-start">
+            <Sliders className="size-4" />
+            Elementos da cena (você escolhe)
+          </h3>
+          <p className="text-xs text-muted-foreground">Ative só o que faz sentido para o seu vídeo.</p>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { key: "skyVisible", label: "Céu" },
+              { key: "roadVisible", label: "Estrada / chão" },
+              { key: "vegetationVisible", label: "Árvores / vegetação" },
+              { key: "vehicleVisible", label: "Objeto / veículo" },
+              { key: "personVisible", label: "Personagem" },
+              { key: "headlightsVisible", label: "Faróis / luz do veículo" },
+              { key: "smokeVisible", label: "Fumaça" },
+              { key: "distantRevealLights", label: "Luzes ao fundo" },
+            ].map((item) => (
+              <div key={item.key} className="flex items-center justify-between rounded-xl border border-border/60 bg-background/50 px-3 py-2">
+                <span className="text-xs text-foreground">{item.label}</span>
+                <Switch
+                  checked={Boolean((project.scene as any)[item.key])}
+                  onCheckedChange={(checked) => onUpdateScene({ [item.key]: checked } as any)}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="neon-panel flex flex-col gap-4 rounded-2xl p-5">
           <h3 className="flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary sm:justify-start">
             <Sliders className="size-4" />
@@ -542,13 +570,6 @@ export function StageScene3D({
               <Switch
                 checked={project.scene.headlightFlicker}
                 onCheckedChange={(checked) => onUpdateScene({ headlightFlicker: checked })}
-              />
-            </div>
-            <div className="flex items-center justify-between rounded-xl border border-border/60 bg-background/50 px-3 py-2">
-              <span className="text-xs text-foreground">Luzes no horizonte</span>
-              <Switch
-                checked={project.scene.distantRevealLights}
-                onCheckedChange={(checked) => onUpdateScene({ distantRevealLights: checked })}
               />
             </div>
           </div>
