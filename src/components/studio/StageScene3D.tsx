@@ -5,7 +5,6 @@ import {
   Camera,
   RotateCcw,
   ArrowRight,
-  Film,
   Sliders,
   Type,
   Sparkles,
@@ -44,8 +43,6 @@ const PRESET_LABELS: Record<ShotPreset, string> = {
   over_shoulder: "Sobre o ombro",
   reveal: "Revelação final",
 };
-
-const LENS_OPTIONS = [24, 32, 35, 50, 70, 85];
 
 function clamp(v: number, min: number, max: number) { return Math.min(max, Math.max(min, v)); }
 
@@ -347,8 +344,6 @@ export function StageScene3D({
     }
   }
 
-  const editingShot =
-    project.shots.find((s) => s.id === selectedShotId) ?? activeShot ?? project.shots[0];
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col items-center gap-6">
@@ -371,7 +366,7 @@ export function StageScene3D({
 
         <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2">
           <Badge className="bg-background/80 font-mono text-[11px] text-primary backdrop-blur-md">
-            {activeShot ? `${PRESET_LABELS[activeShot.preset]} • ${activeShot.focal}mm` : "Corte final"}
+            {activeShot ? PRESET_LABELS[activeShot.preset] : "Corte final"}
           </Badge>
         </div>
 
@@ -409,29 +404,7 @@ export function StageScene3D({
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {project.shots.map((shot, idx) => {
-              const isCurrent = activeShot?.id === shot.id;
-              return (
-                <button
-                  key={shot.id}
-                  type="button"
-                  onClick={() => {
-                    setPlaying(false);
-                    setSelectedShotId(shot.id);
-                    seekTo(shot.t0 + Math.min(1.2, (shot.t1 - shot.t0) * 0.35));
-                  }}
-                  className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs transition-all ${
-                    isCurrent
-                      ? "border-primary bg-primary/20 text-primary"
-                      : "border-border/60 bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                  }`}
-                >
-                  #{idx + 1} {shot.focal}mm
-                </button>
-              );
-            })}
-          </div>
+
 
           <Button
             type="button"
@@ -532,87 +505,8 @@ export function StageScene3D({
         </div>
       </div>
 
-      {/* Centered Controls Grid */}
-      <div className="grid w-full gap-4 lg:grid-cols-2">
-        {/* Shot Camera Controls */}
-        {editingShot && (
-          <div className="neon-panel flex flex-col gap-4 rounded-2xl p-5">
-            <h3 className="flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary sm:justify-start">
-              <Film className="size-4" />
-              Plano selecionado ({PRESET_LABELS[editingShot.preset]})
-            </h3>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {(Object.keys(PRESET_LABELS) as ShotPreset[]).map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => onUpdateShot(editingShot.id, { preset })}
-                  className={`rounded-xl border px-2.5 py-2 text-xs transition-all ${
-                    editingShot.preset === preset
-                      ? "border-primary bg-primary/15 font-medium text-primary"
-                      : "border-border/60 bg-background/50 text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {PRESET_LABELS[preset]}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-2">
-              <span className="text-xs text-muted-foreground">Lente da câmera</span>
-              <div className="flex flex-wrap gap-1.5">
-                {LENS_OPTIONS.map((mm) => (
-                  <button
-                    key={mm}
-                    type="button"
-                    onClick={() =>
-                      onUpdateShot(editingShot.id, {
-                        focal: mm,
-                        useDof: mm >= 70,
-                      })
-                    }
-                    className={`rounded-lg border px-3 py-1 font-mono text-xs ${
-                      editingShot.focal === mm
-                        ? "border-neon-amber bg-neon-amber/15 text-neon-amber"
-                        : "border-border/60 bg-background/50 text-muted-foreground"
-                    }`}
-                  >
-                    {mm}mm
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <div className="flex justify-between font-mono text-xs text-muted-foreground">
-                  <span>Exposição</span>
-                  <span>{editingShot.exposure.toFixed(2)}</span>
-                </div>
-                <Slider
-                  min={0.75}
-                  max={1.6}
-                  step={0.05}
-                  value={[editingShot.exposure]}
-                  onValueChange={([v]) => {
-                    if (typeof v === "number") onUpdateShot(editingShot.id, { exposure: v });
-                  }}
-                />
-              </div>
-
-              <div className="flex items-center justify-between rounded-xl border border-border/60 bg-background/50 px-3 py-2">
-                <span className="text-xs text-foreground">Desfoque de fundo</span>
-                <Switch
-                  checked={editingShot.useDof}
-                  onCheckedChange={(checked) => onUpdateShot(editingShot.id, { useDof: checked })}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Atmosphere & Typewriter Titles */}
+      {/* Atmosphere & Typewriter Titles */}
+      <div className="w-full">
         <div className="neon-panel flex flex-col gap-4 rounded-2xl p-5">
           <h3 className="flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary sm:justify-start">
             <Sliders className="size-4" />
