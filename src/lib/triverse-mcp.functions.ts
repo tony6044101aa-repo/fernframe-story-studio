@@ -44,6 +44,7 @@ export const exchangeTriverseOAuthCode = createServerFn({ method: "POST" })
       code_verifier: data.codeVerifier,
       client_id: data.clientId,
       redirect_uri: data.redirectUri,
+      resource: ALLOWED_MCP_URL,
     });
 
     const response = await fetch(ALLOWED_TOKEN_URL, {

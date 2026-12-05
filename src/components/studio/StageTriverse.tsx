@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Plug,
@@ -88,26 +88,32 @@ export function StageTriverse({
   const [credentialInput, setCredentialInput] = useState(connection.accessToken);
   const [verifying, setVerifying] = useState(false);
   const [generatingKey, setGeneratingKey] = useState<AssetSlotKey | null>(null);
+  const [authUrl, setAuthUrl] = useState<string>("");
   const fileInputs = useRef<Partial<Record<AssetSlotKey, HTMLInputElement | null>>>({});
   const exchangeOAuthFn = useServerFn(exchangeTriverseOAuthCode);
   const mcpCallFn = useServerFn(triverseMcpCall);
   const fetchGlbFn = useServerFn(fetchRemoteGlbAsDataUrl);
 
-  async function handleStartTriverseLogin() {
+  async function prepareAuthUrl() {
     const verifier = randomVerifier();
-    sessionStorage.setItem(PKCE_STORAGE_KEY, verifier);
+    localStorage.setItem(PKCE_STORAGE_KEY, verifier);
     const challenge = await sha256Base64Url(verifier);
     const url = new URL(TRIVERSE_DEFAULTS.authEndpoint);
     url.searchParams.set("response_type", "code");
     url.searchParams.set("client_id", connection.clientId);
     url.searchParams.set("redirect_uri", connection.callbackUrl);
     url.searchParams.set("scope", connection.scopes.join(" "));
+    url.searchParams.set("resource", connection.mcpUrl);
     url.searchParams.set("code_challenge", challenge);
     url.searchParams.set("code_challenge_method", "S256");
     url.searchParams.set("state", crypto.randomUUID());
-    window.open(url.toString(), "_blank", "noopener,noreferrer");
-    toast.info("Autorize na aba da Triverse AI e cole o link de retorno ou a chave abaixo.");
+    setAuthUrl(url.toString());
   }
+
+  useEffect(() => {
+    void prepareAuthUrl();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connection.clientId, connection.callbackUrl, connection.mcpUrl]);
 
   async function handleConnectAndVerify() {
     const raw = credentialInput.trim();
@@ -124,7 +130,7 @@ export function StageTriverse({
       if (raw.startsWith("http://") || raw.startsWith("https://")) {
         const parsed = new URL(raw);
         const code = parsed.searchParams.get("code");
-        const verifier = sessionStorage.getItem(PKCE_STORAGE_KEY) ?? "";
+        const verifier = localStorage.getItem(PKCE_STORAGE_KEY) ?? "";
         if (!code || !verifier) {
           toast.error("Clique primeiro em 'Abrir login Triverse AI' para iniciar a autorização.");
           setVerifying(false);
@@ -337,13 +343,21 @@ export function StageTriverse({
 
         <div className="flex w-full max-w-2xl flex-col gap-2.5 sm:flex-row">
           <Button
-            type="button"
+            asChild
             variant="outline"
-            onClick={() => void handleStartTriverseLogin()}
             className="h-11 shrink-0 gap-2 border-primary/40 bg-background/60 hover:border-primary"
           >
-            <ExternalLink className="size-4 text-primary" />
-            Abrir login Triverse AI
+            <a
+              href={authUrl || TRIVERSE_DEFAULTS.authEndpoint}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                toast.info("Autorize na aba da Triverse AI e cole o link de retorno ou a chave abaixo.");
+              }}
+            >
+              <ExternalLink className="size-4 text-primary" />
+              Abrir login Triverse AI
+            </a>
           </Button>
           <Input
             type="password"
