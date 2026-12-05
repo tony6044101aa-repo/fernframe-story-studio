@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Sparkles,
   Upload,
@@ -48,6 +49,7 @@ export function StageScript({
   const [copied, setCopied] = useState(false);
   const audioInputRef = useRef<HTMLInputElement>(null);
   const srtInputRef = useRef<HTMLInputElement>(null);
+  const generateScriptFn = useServerFn(generateFernScriptAndPrompts);
 
   const wordCount = project.voiceoverScript.trim().split(/\s+/).filter(Boolean).length;
   const paceOk = wordCount >= 55 && wordCount <= 95;
@@ -55,7 +57,7 @@ export function StageScript({
   async function handleGenerateScript() {
     setGenerating(true);
     try {
-      const res = await generateFernScriptAndPrompts({
+      const res = await generateScriptFn({
         data: {
           yearAndTime: project.selectedIdea.yearAndTime,
           place: project.selectedIdea.place,

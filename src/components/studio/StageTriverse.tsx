@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Plug,
   CheckCircle2,
@@ -88,6 +89,9 @@ export function StageTriverse({
   const [verifying, setVerifying] = useState(false);
   const [generatingKey, setGeneratingKey] = useState<AssetSlotKey | null>(null);
   const fileInputs = useRef<Partial<Record<AssetSlotKey, HTMLInputElement | null>>>({});
+  const exchangeOAuthFn = useServerFn(exchangeTriverseOAuthCode);
+  const mcpCallFn = useServerFn(triverseMcpCall);
+  const fetchGlbFn = useServerFn(fetchRemoteGlbAsDataUrl);
 
   async function handleStartTriverseLogin() {
     const verifier = randomVerifier();
@@ -126,7 +130,7 @@ export function StageTriverse({
           setVerifying(false);
           return;
         }
-        const exchanged = await exchangeTriverseOAuthCode({
+        const exchanged = await exchangeOAuthFn({
           data: {
             code,
             codeVerifier: verifier,
@@ -145,15 +149,15 @@ export function StageTriverse({
       }
 
       // Initialize session, list tools, and verify with list_tasks (limit: 1)
-      const initRes = await triverseMcpCall({
+      const initRes = await mcpCallFn({
         data: {
           accessToken: token,
           method: "initialize",
-          params: {
+          paramsJson: JSON.stringify({
             protocolVersion: "2025-03-26",
             capabilities: {},
             clientInfo: { name: "nocturne-studio", version: "1.0.0" },
-          },
+          }),
         },
       });
       if (!initRes.ok) {
@@ -164,23 +168,26 @@ export function StageTriverse({
       }
 
       const sid = initRes.sessionId;
-      const listRes = await triverseMcpCall({
-        data: { accessToken: token, method: "tools/list", params: {}, sessionId: sid },
+      const listRes = await mcpCallFn({
+        data: { accessToken: token, method: "tools/list", paramsJson: "{}", sessionId: sid },
       });
 
       let tools: TriverseToolInfo[] = [];
-      if (listRes.ok && listRes.payload && typeof listRes.payload === "object") {
-        const resultObj = (listRes.payload as Record<string, unknown>)["result"] as
-          | { tools?: TriverseToolInfo[] }
-          | undefined;
-        if (Array.isArray(resultObj?.tools)) tools = resultObj.tools;
+      if (listRes.ok && listRes.payloadJson) {
+        try {
+          const parsedList = JSON.parse(listRes.payloadJson) as Record<string, unknown>;
+          const resultObj = parsedList["result"] as { tools?: TriverseToolInfo[] } | undefined;
+          if (Array.isArray(resultObj?.tools)) tools = resultObj.tools;
+        } catch {
+          tools = [];
+        }
       }
 
-      const tasksRes = await triverseMcpCall({
+      const tasksRes = await mcpCallFn({
         data: {
           accessToken: token,
           method: "tools/call",
-          params: { name: "list_tasks", arguments: { limit: 1 } },
+          paramsJson: JSON.stringify({ name: "list_tasks", arguments: { limit: 1 } }),
           sessionId: sid,
         },
       });
@@ -191,7 +198,7 @@ export function StageTriverse({
         status: tasksRes.ok ? "verified" : "error",
         lastVerifiedAt: new Date().toLocaleTimeString("pt-BR"),
         tools,
-        ...(tasksRes.ok ? { lastTasksResult: JSON.stringify(tasksRes.payload) } : {}),
+        ...(tasksRes.ok ? { lastTasksResult: tasksRes.payloadJson } : {}),
         ...(!tasksRes.ok ? { lastError: tasksRes.error } : { lastError: "" }),
       });
 
@@ -226,12 +233,12 @@ export function StageTriverse({
         return;
       }
 
-      const res = await triverseMcpCall({
+      const res = await mcpCallFn({
         data: {
           accessToken: connection.accessToken,
           sessionId: connection.sessionId,
           method: "tools/call",
-          params: { name: genTool.name, arguments: { prompt: slot.prompt } },
+          paramsJson: JSON.stringify({ name: genTool.name, arguments: { prompt: slot.prompt } }),
         },
       });
 
@@ -240,9 +247,15 @@ export function StageTriverse({
         return;
       }
 
-      const maybeUrl = extractFirstGlbUrl(res.payload);
+      let parsedPayload: unknown = null;
+      try {
+        parsedPayload = JSON.parse(res.payloadJson);
+      } catch {
+        parsedPayload = res.payloadJson;
+      }
+      const maybeUrl = extractFirstGlbUrl(parsedPayload);
       if (maybeUrl) {
-        const fetched = await fetchRemoteGlbAsDataUrl({
+        const fetched = await fetchGlbFn({
           data: { url: maybeUrl, accessToken: connection.accessToken },
         });
         if (fetched.ok) {

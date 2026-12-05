@@ -436,6 +436,7 @@ export class Documentary3DEngine {
       const side = rand() < 0.5 ? -1 : 1;
       const x = R(-120, 180);
       const z = side * R(11.5, 65);
+      if (x > -46 && x < -12 && z > 6 && z < 28) continue;
       const a = Math.atan2(z - 12, x + 25);
       let d = Math.abs(a - moonAz);
       d = Math.min(d, Math.PI * 2 - d);
@@ -482,12 +483,13 @@ export class Documentary3DEngine {
     note.rotation.set(-0.6, 0.15, 0.08);
 
     g.add(body, cabin, windshield, frontBumper, rearBumper, note);
-    for (const [wx, wz] of [
+    const wheelCoords: [number, number][] = [
       [1.34, 0.82],
       [1.34, -0.82],
       [-1.34, 0.82],
       [-1.34, -0.82],
-    ]) {
+    ];
+    for (const [wx, wz] of wheelCoords) {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 16), tireMat);
       wheel.rotation.x = Math.PI / 2;
       wheel.position.set(wx, 0.32, wz);

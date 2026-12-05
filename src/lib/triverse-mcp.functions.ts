@@ -93,7 +93,7 @@ export const triverseMcpCall = createServerFn({ method: "POST" })
       .object({
         accessToken: z.string().min(1),
         method: z.string().min(1),
-        params: z.record(z.string(), z.unknown()).optional(),
+        paramsJson: z.string().optional(),
         sessionId: z.string().optional(),
       })
       .parse(input),
@@ -108,11 +108,23 @@ export const triverseMcpCall = createServerFn({ method: "POST" })
       headers["Mcp-Session-Id"] = data.sessionId;
     }
 
+    let parsedParams: Record<string, unknown> = {};
+    if (data.paramsJson) {
+      try {
+        const candidate = JSON.parse(data.paramsJson) as unknown;
+        if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
+          parsedParams = candidate as Record<string, unknown>;
+        }
+      } catch {
+        parsedParams = {};
+      }
+    }
+
     const rpcBody = {
       jsonrpc: "2.0",
       id: Date.now(),
       method: data.method,
-      params: data.params ?? {},
+      params: parsedParams,
     };
 
     const response = await fetch(ALLOWED_MCP_URL, {
@@ -126,14 +138,15 @@ export const triverseMcpCall = createServerFn({ method: "POST" })
     const sessionId = response.headers.get("mcp-session-id") ?? data.sessionId ?? "";
     const raw = await response.text();
     const payload = parseSseOrJson(raw, contentType);
+    const payloadJson = JSON.stringify(payload);
 
     if (!response.ok) {
       return {
         ok: false as const,
         status: response.status,
         sessionId,
-        error: `Triverse MCP retornou HTTP ${response.status}: ${raw.slice(0, 320)}`,
-        payload,
+        error: `Triverse retornou HTTP ${response.status}: ${raw.slice(0, 320)}`,
+        payloadJson,
       };
     }
 
@@ -141,7 +154,7 @@ export const triverseMcpCall = createServerFn({ method: "POST" })
       ok: true as const,
       status: response.status,
       sessionId,
-      payload,
+      payloadJson,
     };
   });
 

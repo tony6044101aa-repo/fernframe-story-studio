@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Sparkles, CheckCircle2, Clock, MapPin, User, Box, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,11 +25,12 @@ export function StageIdea({
 }: StageIdeaProps) {
   const [topic, setTopic] = useState("");
   const [loading, setLoading] = useState(false);
+  const generateIdeasFn = useServerFn(generateFernIdeas);
 
   async function handleGenerate() {
     setLoading(true);
     try {
-      const result = await generateFernIdeas({ data: { topic: topic.trim() } });
+      const result = await generateIdeasFn({ data: { topic: topic.trim() } });
       if (result.ideas.length > 0) {
         onIdeasGenerated(result.ideas);
         const rec = result.ideas.find((item) => item.isRecommended) ?? result.ideas[0];

@@ -1,23 +1,351 @@
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  Sparkles,
+  FileText,
+  Box,
+  Film,
+  Video,
+  Youtube,
+  Plug,
+  CheckCircle2,
+  RotateCcw,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  TRIVERSE_DEFAULTS,
+  buildShotsFromBeats,
+  createDefaultProject,
+  type AssetSlot,
+  type AssetSlotKey,
+  type DocumentaryProject,
+  type IdeaCandidate,
+  type SceneSettings,
+  type ShotSpec,
+  type SoundCueItem,
+  type StudioPhase,
+  type TriverseConnectionState,
+  type YoutubePackage,
+} from "@/lib/documentary-types";
+import { estimateBeatsFromScript, parseSrtToBeats } from "@/lib/srt-beats";
+import { StageIdea } from "@/components/studio/StageIdea";
+import { StageScript } from "@/components/studio/StageScript";
+import { StageTriverse } from "@/components/studio/StageTriverse";
+import { StageScene3D } from "@/components/studio/StageScene3D";
+import { StageExport } from "@/components/studio/StageExport";
+import { StageYoutube } from "@/components/studio/StageYoutube";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const STORAGE_KEY = "nocturne_3d_studio_project_v1";
+
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "NOCTURNE — Estúdio de Vídeos 3D estilo Fern" },
+      {
+        name: "description",
+        content:
+          "Crie vídeos e aberturas documentais 3D no estilo Fern com roteiro, modelos 3D Triverse AI, direção de câmera e exportação cinematográfica.",
+      },
+      { property: "og:title", content: "NOCTURNE — Estúdio de Vídeos 3D estilo Fern" },
+      {
+        property: "og:description",
+        content:
+          "Estúdio neon centralizado para criar documentários 3D no estilo Fern da ideia ao vídeo final.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: StudioPage,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+const PHASES: { id: StudioPhase; label: string; icon: typeof Sparkles }[] = [
+  { id: 1, label: "Ideia", icon: Sparkles },
+  { id: 2, label: "Roteiro", icon: FileText },
+  { id: 3, label: "Triverse 3D", icon: Box },
+  { id: 4, label: "Cena 3D", icon: Film },
+  { id: 5, label: "Exportar", icon: Video },
+  { id: 6, label: "YouTube", icon: Youtube },
+];
+
+function createInitialConnection(): TriverseConnectionState {
+  return {
+    mcpUrl: TRIVERSE_DEFAULTS.mcpUrl,
+    clientId: TRIVERSE_DEFAULTS.clientId,
+    callbackUrl: TRIVERSE_DEFAULTS.callbackUrl,
+    scopes: [...TRIVERSE_DEFAULTS.scopes],
+    accessToken: "",
+    sessionId: "",
+    status: "disconnected",
+    tools: [],
+  };
+}
+
+function StudioPage() {
+  const [phase, setPhase] = useState<StudioPhase>(4);
+  const [project, setProject] = useState<DocumentaryProject>(() => createDefaultProject());
+  const [hydrated, setHydrated] = useState(false);
+  const [connection, setConnection] = useState<TriverseConnectionState>(createInitialConnection);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioFileName, setAudioFileName] = useState<string | null>(null);
+  const [stills, setStills] = useState<{ time: number; shotName: string; dataUrl: string }[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as DocumentaryProject;
+        if (parsed && parsed.selectedIdea && parsed.scene && Array.isArray(parsed.shots)) {
+          setProject(parsed);
+        }
+      }
+    } catch {
+      // Ignore malformed stored state
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      const compact: DocumentaryProject = {
+        ...project,
+        assets: {
+          vehicle: { ...project.assets.vehicle, glbDataUrl: "" },
+          person: { ...project.assets.person, glbDataUrl: "" },
+          grass: { ...project.assets.grass, glbDataUrl: "" },
+          trees: { ...project.assets.trees, glbDataUrl: "" },
+        },
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [project, hydrated]);
+
+  function handleSelectIdea(idea: IdeaCandidate) {
+    setProject((prev) => ({ ...prev, selectedIdea: idea }));
+  }
+
+  function handleUpdateScript(script: string) {
+    const est = estimateBeatsFromScript(script, 2.5);
+    setProject((prev) => ({
+      ...prev,
+      voiceoverScript: script,
+      beats: prev.srtRaw ? prev.beats : est.beats,
+      voDuration: prev.srtRaw ? prev.voDuration : est.totalDuration,
+      shots: prev.srtRaw ? prev.shots : buildShotsFromBeats(est.beats, est.totalDuration),
+    }));
+  }
+
+  function handleApplyGeneratedScript(payload: {
+    title?: string;
+    voiceover: string;
+    titleLine1?: string;
+    titleLine2?: string;
+    prompts?: { vehicle?: string; person?: string; grass?: string; trees?: string };
+  }) {
+    const est = estimateBeatsFromScript(payload.voiceover, 2.5);
+    setProject((prev) => ({
+      ...prev,
+      title: payload.title ?? prev.title,
+      voiceoverScript: payload.voiceover,
+      srtRaw: "",
+      beats: est.beats,
+      voDuration: est.totalDuration,
+      shots: buildShotsFromBeats(est.beats, est.totalDuration),
+      scene: {
+        ...prev.scene,
+        titleLine1: payload.titleLine1 ?? prev.scene.titleLine1,
+        titleLine2: payload.titleLine2 ?? prev.scene.titleLine2,
+      },
+      assets: {
+        vehicle: { ...prev.assets.vehicle, prompt: payload.prompts?.vehicle ?? prev.assets.vehicle.prompt },
+        person: { ...prev.assets.person, prompt: payload.prompts?.person ?? prev.assets.person.prompt },
+        grass: { ...prev.assets.grass, prompt: payload.prompts?.grass ?? prev.assets.grass.prompt },
+        trees: { ...prev.assets.trees, prompt: payload.prompts?.trees ?? prev.assets.trees.prompt },
+      },
+    }));
+  }
+
+  function handleApplySrt(rawSrt: string) {
+    const parsed = parseSrtToBeats(rawSrt);
+    setProject((prev) => ({
+      ...prev,
+      srtRaw: rawSrt,
+      beats: parsed.beats,
+      voDuration: parsed.totalDuration,
+      shots: buildShotsFromBeats(parsed.beats, parsed.totalDuration),
+    }));
+  }
+
+  function handleUploadAudio(file: File) {
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setAudioUrl(URL.createObjectURL(file));
+    setAudioFileName(file.name);
+  }
+
+  function handleUpdateAsset(key: AssetSlotKey, patch: Partial<AssetSlot>) {
+    setProject((prev) => ({
+      ...prev,
+      assets: { ...prev.assets, [key]: { ...prev.assets[key], ...patch } },
+    }));
+  }
+
+  function handleUpdateScene(patch: Partial<SceneSettings>) {
+    setProject((prev) => ({ ...prev, scene: { ...prev.scene, ...patch } }));
+  }
+
+  function handleUpdateShot(shotId: string, patch: Partial<ShotSpec>) {
+    setProject((prev) => ({
+      ...prev,
+      shots: prev.shots.map((s) => (s.id === shotId ? { ...s, ...patch } : s)),
+    }));
+  }
+
+  function handleUpdatePackage(cueSheet: SoundCueItem[], youtube: YoutubePackage) {
+    setProject((prev) => ({ ...prev, cueSheet, youtube }));
+  }
+
+  function handleResetProject() {
+    const fresh = createDefaultProject();
+    setProject(fresh);
+    setStills([]);
+    localStorage.removeItem(STORAGE_KEY);
+    toast.success("Novo projeto restaurado.");
+  }
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen w-full overflow-x-clip px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-7">
+        {/* Centered Neon Header */}
+        <header className="flex w-full flex-col items-center gap-4 text-center">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPhase(3)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition-colors ${
+                connection.status === "verified"
+                  ? "border-neon-emerald/50 bg-neon-emerald/15 text-neon-emerald"
+                  : "border-primary/35 bg-primary/10 text-primary hover:border-primary/70"
+              }`}
+            >
+              {connection.status === "verified" ? (
+                <CheckCircle2 className="size-3.5" />
+              ) : (
+                <Plug className="size-3.5" />
+              )}
+              {connection.status === "verified" ? "Triverse AI conectada" : "Conectar Triverse AI"}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetProject}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            >
+              <RotateCcw className="size-3" />
+              Reiniciar projeto
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="neon-glow-title text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
+              NOCTURNE <span className="text-primary">3D</span>
+            </h1>
+            <p className="mx-auto max-w-xl text-sm text-muted-foreground sm:text-base">
+              Estúdio cinematográfico para criar aberturas e documentários 3D no estilo Fern — da ideia ao vídeo final.
+            </p>
+          </div>
+
+          {/* Centered 6-Step Navigation */}
+          <nav
+            aria-label="Etapas do estúdio"
+            className="neon-panel flex w-full max-w-3xl flex-wrap items-center justify-center gap-1.5 rounded-2xl p-1.5"
+          >
+            {PHASES.map((step) => {
+              const Icon = step.icon;
+              const active = phase === step.id;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => setPhase(step.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-all sm:px-3.5 sm:text-sm ${
+                    active
+                      ? "neon-btn-primary font-semibold"
+                      : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="size-3.5" />
+                  <span>
+                    {step.id}. {step.label}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </header>
+
+        {/* Centered Active Workspace */}
+        <main className="w-full pb-10">
+          {phase === 1 && (
+            <StageIdea
+              ideas={project.ideaCandidates}
+              selectedIdea={project.selectedIdea}
+              onIdeasGenerated={(ideas) => setProject((prev) => ({ ...prev, ideaCandidates: ideas }))}
+              onSelectIdea={handleSelectIdea}
+              onNext={() => setPhase(2)}
+            />
+          )}
+
+          {phase === 2 && (
+            <StageScript
+              project={project}
+              audioFileName={audioFileName}
+              onUpdateScript={handleUpdateScript}
+              onApplyGeneratedScript={handleApplyGeneratedScript}
+              onApplySrt={handleApplySrt}
+              onUploadAudio={handleUploadAudio}
+              onNext={() => setPhase(3)}
+            />
+          )}
+
+          {phase === 3 && (
+            <StageTriverse
+              assets={project.assets}
+              connection={connection}
+              onUpdateConnection={(patch) => setConnection((prev) => ({ ...prev, ...patch }))}
+              onUpdateAsset={handleUpdateAsset}
+              onNext={() => setPhase(4)}
+            />
+          )}
+
+          {phase === 4 && (
+            <StageScene3D
+              project={project}
+              onUpdateScene={handleUpdateScene}
+              onUpdateShot={handleUpdateShot}
+              onCapturedStill={(still) => setStills((prev) => [still, ...prev])}
+              onNext={() => setPhase(5)}
+            />
+          )}
+
+          {phase === 5 && (
+            <StageExport
+              project={project}
+              audioUrl={audioUrl}
+              stills={stills}
+              onAddStills={(batch) => setStills(batch)}
+              onNext={() => setPhase(6)}
+            />
+          )}
+
+          {phase === 6 && (
+            <StageYoutube project={project} onUpdatePackage={handleUpdatePackage} />
+          )}
+        </main>
+      </div>
     </div>
   );
 }
