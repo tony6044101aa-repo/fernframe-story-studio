@@ -299,8 +299,8 @@ export function createDefaultProject(): DocumentaryProject {
     assets: {
       vehicle: {
         key: "vehicle",
-        label: "Veículo / Prop Herói",
-        roleDescription: "Carro ou objeto principal da cena com faróis iluminados.",
+        label: "Objeto principal (Prop)",
+        roleDescription: "Objeto/veículo principal da cena. Descreva por prompt o que você quer.",
         prompt: "",
         source: "procedural",
         fileName: "Modelo base",
@@ -312,7 +312,7 @@ export function createDefaultProject(): DocumentaryProject {
       person: {
         key: "person",
         label: "Personagem",
-        roleDescription: "Figura parada com roupas fiéis à época da história.",
+        roleDescription: "Personagem da cena. Descreva por prompt aparência, roupa e época.",
         prompt: "",
         source: "procedural",
         fileName: "Modelo base",
@@ -323,8 +323,8 @@ export function createDefaultProject(): DocumentaryProject {
       },
       grass: {
         key: "grass",
-        label: "Grama / Vegetação",
-        roleDescription: "Vegetação selvagem distribuída ao longo do acostamento.",
+        label: "Vegetação / Detalhes",
+        roleDescription: "Vegetação ou detalhes do ambiente. Descreva por prompt.",
         prompt: "",
         source: "procedural",
         fileName: "Modelo base",
@@ -335,8 +335,8 @@ export function createDefaultProject(): DocumentaryProject {
       },
       trees: {
         key: "trees",
-        label: "Árvores de Fundo",
-        roleDescription: "Árvores nas margens da estrada preservando a vista da lua.",
+        label: "Cenário de fundo",
+        roleDescription: "Elementos de fundo (árvores, prédios, rochas etc.). Descreva por prompt.",
         prompt: "",
         source: "procedural",
         fileName: "Modelo base",
