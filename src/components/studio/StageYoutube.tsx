@@ -32,7 +32,7 @@ export function StageYoutube({ project, onUpdatePackage }: StageYoutubeProps) {
     setLoading(true);
     try {
       const shotsSummary = project.shots
-        .map((s) => `${s.t0}s-${s.t1}s: ${s.preset} (${s.focal}mm)`)
+        .map((s) => `${s.t0}s-${s.t1}s: ${s.preset}`)
         .join("; ");
       const res = await generatePkgFn({
         data: {
