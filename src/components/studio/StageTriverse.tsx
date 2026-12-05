@@ -311,7 +311,7 @@ export function StageTriverse({
           Modelos 3D com Triverse AI
         </h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Digite o prompt do modelo 3D que você quer e gere na Triverse AI, ou envie um arquivo .glb do seu computador.
+          Crie seus próprios modelos 3D: dê nome, escreva seu prompt e gere na Triverse AI — ou envie um arquivo .glb do seu computador.
         </p>
       </div>
 
@@ -388,12 +388,17 @@ export function StageTriverse({
         {slotList.map((slot) => (
           <div key={slot.key} className="neon-panel flex flex-col gap-3 rounded-2xl p-5">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="flex items-center gap-2 font-semibold text-foreground">
-                  <Box className="size-4 text-primary" />
-                  {slot.label}
-                </h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">{slot.roleDescription}</p>
+              <div className="w-full">
+                <div className="flex items-center gap-2">
+                  <Box className="size-4 shrink-0 text-primary" />
+                  <Input
+                    value={slot.label}
+                    onChange={(e) => onUpdateAsset(slot.key, { label: e.target.value })}
+                    placeholder="Nome do seu modelo 3D"
+                    className="h-8 border-border/60 bg-background/50 text-sm font-semibold"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">Crie o seu: dê um nome e descreva o prompt do jeito que você quiser.</p>
               </div>
               <Badge
                 variant="outline"
@@ -407,17 +412,17 @@ export function StageTriverse({
                   ? "Triverse AI"
                   : slot.source === "upload"
                     ? "Arquivo 3D"
-                    : "Padrão"}
+                    : "Vazio"}
               </Badge>
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Prompt do modelo 3D</span>
+              <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Seu prompt (o que você quer criar)</span>
               <Textarea
                 value={slot.prompt}
                 onChange={(e) => onUpdateAsset(slot.key, { prompt: e.target.value })}
                 rows={4}
-                placeholder={`Digite o prompt para gerar este modelo 3D (ex.: "${slot.label}" no estilo/tema do seu vídeo)...`}
+                placeholder="Digite aqui o prompt do seu modelo 3D (tema, estilo, época, detalhes)..."
                 className="resize-none border-border bg-background/65 text-sm leading-relaxed"
               />
             </div>
