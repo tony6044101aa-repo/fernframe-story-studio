@@ -16,6 +16,8 @@ import {
   TRIVERSE_DEFAULTS,
   buildShotsFromBeats,
   createDefaultProject,
+  ensureUniqueIdeaIds,
+  mergeIdeaCandidates,
   type AssetSlot,
   type AssetSlotKey,
   type DocumentaryProject,
@@ -293,7 +295,15 @@ function StudioPage() {
             <StageIdea
               ideas={project.ideaCandidates}
               selectedIdea={project.selectedIdea}
-              onIdeasGenerated={(ideas) => setProject((prev) => ({ ...prev, ideaCandidates: ideas }))}
+              onIdeasGenerated={(ideas) =>
+                setProject((prev) => ({ ...prev, ideaCandidates: ensureUniqueIdeaIds(ideas) }))
+              }
+              onIdeasAppended={(ideas) =>
+                setProject((prev) => ({
+                  ...prev,
+                  ideaCandidates: mergeIdeaCandidates(prev.ideaCandidates, ideas),
+                }))
+              }
               onSelectIdea={handleSelectIdea}
               onNext={() => setPhase(2)}
             />

@@ -15,6 +15,51 @@ export interface IdeaCandidate {
   reason?: string;
 }
 
+export function normalizeIdeaText(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function ideaFingerprint(idea: IdeaCandidate): string {
+  return `${normalizeIdeaText(idea.hook)}|${normalizeIdeaText(idea.place)}`;
+}
+
+export function ensureUniqueIdeaIds(ideas: IdeaCandidate[]): IdeaCandidate[] {
+  const used = new Set<string>();
+  return ideas.map((idea, idx) => {
+    let id = idea.id?.trim() || `idea-${idx + 1}`;
+    if (used.has(id)) {
+      let n = 2;
+      while (used.has(`${id}-${n}`)) n += 1;
+      id = `${id}-${n}`;
+    }
+    used.add(id);
+    return { ...idea, id };
+  });
+}
+
+export function mergeIdeaCandidates(
+  existing: IdeaCandidate[],
+  incoming: IdeaCandidate[],
+  maxTotal = 12,
+): IdeaCandidate[] {
+  const seen = new Set(existing.map(ideaFingerprint));
+  const merged = [...existing];
+  for (const candidate of incoming) {
+    if (!candidate.hook?.trim()) continue;
+    const key = ideaFingerprint(candidate);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(candidate);
+    if (merged.length >= maxTotal) break;
+  }
+  return ensureUniqueIdeaIds(merged);
+}
+
 export type AssetSlotKey = "vehicle" | "person" | "grass" | "trees";
 
 export interface AssetSlot {

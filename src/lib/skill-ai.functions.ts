@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { streamResponse } from "@lovable.dev/ai-gateway";
 import { z } from "zod";
 import type { IdeaCandidate, SoundCueItem, YoutubePackage } from "./documentary-types";
+import { ensureUniqueIdeaIds } from "./documentary-types";
 
 async function collectJsonResponse(systemInstructions: string, userPrompt: string): Promise<string> {
   const stream = await streamResponse({
@@ -23,7 +24,15 @@ async function collectJsonResponse(systemInstructions: string, userPrompt: strin
 }
 
 export const generateFernIdeas = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ topic: z.string().max(400) }).parse(input))
+  .inputValidator((input) =>
+    z
+      .object({
+        topic: z.string().max(400).default(""),
+        count: z.number().int().min(1).max(6).default(4),
+        avoid: z.array(z.string().max(260)).max(24).default([]),
+      })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     const system = `Você é o motor criativo da skill 3d-documentary para vídeos documentais 3D no estilo Fern (abertura fria cinematográfica de ~30 segundos).
 Regras obrigatórias da skill:
@@ -34,7 +43,14 @@ Regras obrigatórias da skill:
 - Gancho estilo arquivo de caso: carimbo de data/hora, detalhe pequeno impossível e uma revelação visual de luz/objeto.
 - Tudo em português do Brasil.`;
 
-    const prompt = `Crie 4 ideias diferentes de abertura documental 3D estilo Fern baseadas no tema: "${data.topic || "mistério real ou fictício em estrada noturna"}".
+    const avoidBlock =
+      data.avoid.length > 0
+        ? `\n\nJá existem estas aberturas criadas. Não repita o local, o objeto herói, o personagem nem o gancho de nenhuma delas:\n${data.avoid
+            .map((item, idx) => `${idx + 1}. ${item}`)
+            .join("\n")}`
+        : "";
+
+    const prompt = `Crie ${data.count} ideias diferentes de abertura documental 3D estilo Fern baseadas no tema: "${data.topic || "mistério real ou fictício em estrada noturna"}".
 Marque exatamente 1 ideia com "isRecommended": true e explique em "reason".
 Retorne JSON no formato:
 {
@@ -51,11 +67,12 @@ Retorne JSON no formato:
       "reason": "opcional, apenas na recomendada"
     }
   ]
-}`;
+}${avoidBlock}`;
 
     const raw = await collectJsonResponse(system, prompt);
     const parsed = JSON.parse(raw) as { ideas?: IdeaCandidate[] };
-    return { ideas: Array.isArray(parsed.ideas) ? parsed.ideas : [] };
+    const ideas = Array.isArray(parsed.ideas) ? parsed.ideas.filter((item) => Boolean(item?.hook)) : [];
+    return { ideas: ensureUniqueIdeaIds(ideas).slice(0, data.count) };
   });
 
 export const generateFernScriptAndPrompts = createServerFn({ method: "POST" })
