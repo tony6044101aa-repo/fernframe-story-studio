@@ -101,7 +101,23 @@ export interface ShotSpec {
   caption: string;
 }
 
+export type SceneEnvironment =
+  | "night_road"
+  | "night_forest"
+  | "night_city"
+  | "night_desert"
+  | "dusk_road"
+  | "foggy_forest";
+
+export interface SceneEnvironmentPreset {
+  key: SceneEnvironment;
+  label: string;
+  description: string;
+  settings: Partial<SceneSettings>;
+}
+
 export interface SceneSettings {
+  environment: SceneEnvironment;
   fogHex: string;
   fogDensity: number;
   vignette: number;
@@ -114,6 +130,16 @@ export interface SceneSettings {
   titleLine2: string;
   titleHideAfter: number;
   blackTailSec: number;
+  zenithHex: string;
+  ambientIntensity: number;
+  moonIntensity: number;
+  moonColorHex: string;
+  roadVisible: boolean;
+  headlightsVisible: boolean;
+  smokeVisible: boolean;
+  vegetationColorHex: string;
+  vegetationDensity: number;
+  exposureBias: number;
 }
 
 export interface SoundCueItem {
@@ -322,6 +348,7 @@ export function createDefaultProject(): DocumentaryProject {
     },
     shots: buildShotsFromBeats([], 24),
     scene: {
+      environment: "night_road",
       fogHex: "#172231",
       fogDensity: 0.02,
       vignette: 0.38,
@@ -334,6 +361,16 @@ export function createDefaultProject(): DocumentaryProject {
       titleLine2: "",
       titleHideAfter: 4.9,
       blackTailSec: 1.5,
+      zenithHex: "#03060d",
+      ambientIntensity: 0.72,
+      moonIntensity: 1.18,
+      moonColorHex: "#a9bfff",
+      roadVisible: true,
+      headlightsVisible: true,
+      smokeVisible: true,
+      vegetationColorHex: "#141d18",
+      vegetationDensity: 1,
+      exposureBias: 1,
     },
     cueSheet: [],
     youtube: {
@@ -346,6 +383,93 @@ export function createDefaultProject(): DocumentaryProject {
       disclosureNote: "",
     },
   };
+}
+
+export const SCENE_ENVIRONMENT_PRESETS: SceneEnvironmentPreset[] = [
+  {
+    key: "night_road",
+    label: "Estrada noturna",
+    description: "Clássico documental: estrada escura, lua e faróis.",
+    settings: {
+      environment: "night_road",
+      fogHex: "#172231", zenithHex: "#03060d", fogDensity: 0.02,
+      moonIntensity: 1.18, moonColorHex: "#a9bfff", ambientIntensity: 0.72,
+      vignette: 0.38, grain: 0.045, bloomStrength: 0.55,
+      roadVisible: true, headlightsVisible: true, smokeVisible: true, distantRevealLights: true,
+      vegetationColorHex: "#141d18", vegetationDensity: 1, exposureBias: 1,
+    },
+  },
+  {
+    key: "night_forest",
+    label: "Floresta noturna",
+    description: "Mata fechada ao luar, clima de mistério.",
+    settings: {
+      environment: "night_forest",
+      fogHex: "#0f1a16", zenithHex: "#020805", fogDensity: 0.03,
+      moonIntensity: 0.95, moonColorHex: "#9fd6b8", ambientIntensity: 0.55,
+      vignette: 0.46, grain: 0.055, bloomStrength: 0.4,
+      roadVisible: false, headlightsVisible: false, smokeVisible: false, distantRevealLights: false,
+      vegetationColorHex: "#0f2318", vegetationDensity: 1.35, exposureBias: 0.95,
+    },
+  },
+  {
+    key: "night_city",
+    label: "Urbano noturno",
+    description: "Tom urbano frio com contraste e brilho.",
+    settings: {
+      environment: "night_city",
+      fogHex: "#141b24", zenithHex: "#050810", fogDensity: 0.016,
+      moonIntensity: 0.7, moonColorHex: "#c8d6ff", ambientIntensity: 0.9,
+      vignette: 0.32, grain: 0.035, bloomStrength: 0.7,
+      roadVisible: true, headlightsVisible: true, smokeVisible: false, distantRevealLights: true,
+      vegetationColorHex: "#1a2220", vegetationDensity: 0.45, exposureBias: 1.05,
+    },
+  },
+  {
+    key: "night_desert",
+    label: "Deserto ao luar",
+    description: "Aberto, seco e silencioso sob a lua.",
+    settings: {
+      environment: "night_desert",
+      fogHex: "#1b1a1a", zenithHex: "#070708", fogDensity: 0.012,
+      moonIntensity: 1.35, moonColorHex: "#d7d2c6", ambientIntensity: 0.62,
+      vignette: 0.34, grain: 0.05, bloomStrength: 0.35,
+      roadVisible: false, headlightsVisible: false, smokeVisible: false, distantRevealLights: false,
+      vegetationColorHex: "#3a3426", vegetationDensity: 0.2, exposureBias: 1.05,
+    },
+  },
+  {
+    key: "dusk_road",
+    label: "Estrada ao entardecer",
+    description: "Luz quente de fim de tarde, clima de viagem.",
+    settings: {
+      environment: "dusk_road",
+      fogHex: "#5a3a2a", zenithHex: "#1a2238", fogDensity: 0.014,
+      moonIntensity: 0.45, moonColorHex: "#ffcf9a", ambientIntensity: 1.0,
+      vignette: 0.28, grain: 0.03, bloomStrength: 0.45,
+      roadVisible: true, headlightsVisible: true, smokeVisible: true, distantRevealLights: false,
+      vegetationColorHex: "#2a2a1a", vegetationDensity: 0.9, exposureBias: 1.1,
+    },
+  },
+  {
+    key: "foggy_forest",
+    label: "Mata com neblina",
+    description: "Neblina densa, silhuetas e tensão.",
+    settings: {
+      environment: "foggy_forest",
+      fogHex: "#2a3440", zenithHex: "#0a1018", fogDensity: 0.04,
+      moonIntensity: 0.75, moonColorHex: "#b7c7d8", ambientIntensity: 0.65,
+      vignette: 0.42, grain: 0.06, bloomStrength: 0.3,
+      roadVisible: false, headlightsVisible: false, smokeVisible: false, distantRevealLights: false,
+      vegetationColorHex: "#18221d", vegetationDensity: 1.5, exposureBias: 0.92,
+    },
+  },
+];
+
+export function applyEnvironmentPreset(scene: SceneSettings, presetKey: SceneEnvironment): SceneSettings {
+  const preset = SCENE_ENVIRONMENT_PRESETS.find((p) => p.key === presetKey);
+  if (!preset) return { ...scene, environment: presetKey };
+  return { ...scene, ...preset.settings, environment: presetKey };
 }
 
 export function exportSkillSceneJs(project: DocumentaryProject): string {
