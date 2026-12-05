@@ -140,6 +140,10 @@ export interface SceneSettings {
   vegetationColorHex: string;
   vegetationDensity: number;
   exposureBias: number;
+  skyVisible: boolean;
+  vegetationVisible: boolean;
+  vehicleVisible: boolean;
+  personVisible: boolean;
 }
 
 export interface SoundCueItem {
@@ -371,6 +375,10 @@ export function createDefaultProject(): DocumentaryProject {
       vegetationColorHex: "#141d18",
       vegetationDensity: 1,
       exposureBias: 1,
+      skyVisible: true,
+      vegetationVisible: true,
+      vehicleVisible: true,
+      personVisible: true,
     },
     cueSheet: [],
     youtube: {
