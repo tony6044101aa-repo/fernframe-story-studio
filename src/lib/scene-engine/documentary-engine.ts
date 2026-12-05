@@ -767,7 +767,11 @@ export class Documentary3DEngine {
     this.hemiLight.intensity = next.scene.ambientIntensity ?? 0.72;
     this.moonLight.intensity = next.scene.moonIntensity ?? 1.18;
     this.moonLight.color.set(next.scene.moonColorHex ?? "#a9bfff");
+    this.sky.visible = next.scene.skyVisible !== false;
     this.roadGroup.visible = next.scene.roadVisible !== false;
+    this.vegGroup.visible = next.scene.vegetationVisible !== false;
+    if (this.vehicleHero?.root) this.vehicleHero.root.visible = next.scene.vehicleVisible !== false;
+    if (this.personHero?.root) this.personHero.root.visible = next.scene.personVisible !== false;
     if (this.beamMat) {
       this.beamMat.uniforms["fogD"]!.value = next.scene.fogDensity;
     }
@@ -939,7 +943,13 @@ export class Documentary3DEngine {
     if (!setup) return null;
 
     // Headlight level (optional flicker)
-    const headlightsOn = this.params.scene.headlightsVisible !== false && this.roadGroup.visible !== false;
+    const vehicleOn = this.params.scene.vehicleVisible !== false;
+    if (this.vehicleHero?.root) this.vehicleHero.root.visible = vehicleOn;
+    if (this.personHero?.root) this.personHero.root.visible = this.params.scene.personVisible !== false;
+    this.vegGroup.visible = this.params.scene.vegetationVisible !== false;
+    this.roadGroup.visible = this.params.scene.roadVisible !== false;
+    this.sky.visible = this.params.scene.skyVisible !== false;
+    const headlightsOn = this.params.scene.headlightsVisible !== false && this.roadGroup.visible !== false && vehicleOn;
     const flicker = !headlightsOn
       ? 0
       : this.params.scene.headlightFlicker
