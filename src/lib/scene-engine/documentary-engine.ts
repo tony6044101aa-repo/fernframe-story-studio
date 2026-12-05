@@ -92,6 +92,9 @@ export class Documentary3DEngine {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly sky: THREE.Mesh;
   private readonly skyMat: THREE.ShaderMaterial;
+  private readonly moonLight: THREE.DirectionalLight;
+  private readonly hemiLight: THREE.HemisphereLight;
+  private readonly roadGroup: THREE.Group;
   private readonly rtScene: THREE.WebGLRenderTarget;
   private readonly rtA: THREE.WebGLRenderTarget;
   private readonly rtLDR: THREE.WebGLRenderTarget;
@@ -178,8 +181,10 @@ export class Documentary3DEngine {
     pmrem.dispose();
 
     // Moon & Hemisphere lighting
-    this.scene.add(new THREE.HemisphereLight(0x5068a0, 0x14110c, 0.72));
-    const moon = new THREE.DirectionalLight(0xa9bfff, 1.18);
+    this.hemiLight = new THREE.HemisphereLight(0x5068a0, 0x14110c, initialParams.scene.ambientIntensity ?? 0.72);
+    this.scene.add(this.hemiLight);
+    const moon = new THREE.DirectionalLight(initialParams.scene.moonColorHex ?? 0xa9bfff, initialParams.scene.moonIntensity ?? 1.18);
+    this.moonLight = moon;
     moon.position.copy(MOON_DIR).multiplyScalar(80).add(V(0, 0, 3));
     moon.target.position.set(0, 0, 3);
     moon.castShadow = true;
@@ -205,6 +210,8 @@ export class Documentary3DEngine {
     ]);
     this.smokeTex = createSmokeTexture(128);
 
+    this.roadGroup = new THREE.Group();
+    this.scene.add(this.roadGroup);
     this.buildTerrainAndRoad(aniso);
     this.scene.add(this.dynamicGroup);
     this.scene.add(this.vegGroup);
@@ -317,7 +324,7 @@ export class Documentary3DEngine {
       uniforms: {
         moonDir: { value: MOON_DIR },
         horizon: { value: fogColor.clone() },
-        zenith: { value: new THREE.Color(0x03060d) },
+        zenith: { value: new THREE.Color(initialParams.scene.zenithHex ?? 0x03060d) },
       },
       vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww; }`,
       fragmentShader: SKY_FRAG,
@@ -356,7 +363,8 @@ export class Documentary3DEngine {
     );
     road.position.set(cx, ROAD.y, 0);
     road.receiveShadow = true;
-    this.scene.add(road);
+    road.name = "road-surface";
+    this.roadGroup.add(road);
 
     const gravel = createGravelTextures(aniso, len / 6);
     for (const side of [1, -1]) {
@@ -375,19 +383,23 @@ export class Documentary3DEngine {
       );
       sh.position.set(cx, ROAD.y - 0.008, side * (ROAD.half + 1.15));
       sh.receiveShadow = true;
-      this.scene.add(sh);
+      sh.name = "road-shoulder";
+      this.roadGroup.add(sh);
     }
+    this.roadGroup.visible = this.params.scene.roadVisible !== false;
   }
 
   private buildProceduralVegetation(seed: number) {
     this.vegGroup.clear();
     const rand = mulberry32(seed);
     const R = (a: number, b: number) => a + (b - a) * rand();
+    const density = Math.max(0.2, Math.min(2, this.params.scene.vegetationDensity ?? 1));
+    const vegColor = new THREE.Color(this.params.scene.vegetationColorHex ?? "#141d18");
 
     // Roadside wild grass blades (instanced)
     const bladeGeo = new THREE.ConeGeometry(0.08, 0.72, 4, 1);
     bladeGeo.translate(0, 0.36, 0);
-    const grassMat = new THREE.MeshLambertMaterial({ color: 0x3a4224, side: THREE.DoubleSide });
+    const grassMat = new THREE.MeshLambertMaterial({ color: vegColor.clone().multiplyScalar(1.9).getHex(), side: THREE.DoubleSide });
     grassMat.onBeforeCompile = (sh) => {
       sh.uniforms["uTime"] = this.uTime;
       sh.vertexShader =
@@ -402,7 +414,7 @@ export class Documentary3DEngine {
         );
     };
 
-    const grassCount = 900;
+    const grassCount = Math.floor(900 * density);
     const grassMesh = new THREE.InstancedMesh(bladeGeo, grassMat, grassCount);
     const dummy = new THREE.Object3D();
     let idx = 0;
@@ -428,11 +440,11 @@ export class Documentary3DEngine {
     const crownGeo = new THREE.ConeGeometry(2.5, 10.5, 7);
     crownGeo.translate(0, 7.2, 0);
     const trunkMat = new THREE.MeshLambertMaterial({ color: 0x1b1612 });
-    const crownMat = new THREE.MeshLambertMaterial({ color: 0x141d18 });
+    const crownMat = new THREE.MeshLambertMaterial({ color: vegColor.getHex() });
 
     const moonAz = Math.atan2(MOON_DIR.z, MOON_DIR.x);
     const treePositions: { x: number; y: number; z: number; s: number; ry: number }[] = [];
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < Math.floor(180 * density); i++) {
       const side = rand() < 0.5 ? -1 : 1;
       const x = R(-120, 180);
       const z = side * R(11.5, 65);
@@ -739,19 +751,28 @@ export class Documentary3DEngine {
 
   public updateParams(next: EngineRenderParams) {
     const seedChanged = next.scene.seed !== this.params.scene.seed;
+    const vegChanged =
+      seedChanged ||
+      next.scene.vegetationColorHex !== this.params.scene.vegetationColorHex ||
+      next.scene.vegetationDensity !== this.params.scene.vegetationDensity;
     this.params = next;
 
     const fogColor = new THREE.Color(next.scene.fogHex);
     this.scene.fog = new THREE.FogExp2(fogColor, next.scene.fogDensity);
     this.skyMat.uniforms["horizon"]!.value.copy(fogColor);
+    this.skyMat.uniforms["zenith"]!.value.set(next.scene.zenithHex ?? "#03060d");
     this.bloom.strength = next.scene.bloomStrength;
     this.finalMat.uniforms["vig"]!.value = next.scene.vignette;
     this.aaMat.uniforms["grain"]!.value = next.scene.grain;
+    this.hemiLight.intensity = next.scene.ambientIntensity ?? 0.72;
+    this.moonLight.intensity = next.scene.moonIntensity ?? 1.18;
+    this.moonLight.color.set(next.scene.moonColorHex ?? "#a9bfff");
+    this.roadGroup.visible = next.scene.roadVisible !== false;
     if (this.beamMat) {
       this.beamMat.uniforms["fogD"]!.value = next.scene.fogDensity;
     }
 
-    if (seedChanged) {
+    if (vegChanged) {
       this.buildProceduralVegetation(next.scene.seed);
     }
     void this.syncCastAssets(next.assets, false);
@@ -918,24 +939,30 @@ export class Documentary3DEngine {
     if (!setup) return null;
 
     // Headlight level (optional flicker)
-    const flicker = this.params.scene.headlightFlicker
-      ? Math.sin(t * 19.0) * Math.sin(t * 7.3) > 0.72
-        ? 0.28
-        : 1.0
-      : 1.0;
+    const headlightsOn = this.params.scene.headlightsVisible !== false && this.roadGroup.visible !== false;
+    const flicker = !headlightsOn
+      ? 0
+      : this.params.scene.headlightFlicker
+        ? Math.sin(t * 19.0) * Math.sin(t * 7.3) > 0.72
+          ? 0.28
+          : 1.0
+        : 1.0;
 
     for (const s of this.headlightSpots) s.intensity = 620 * flicker;
     if (this.headlightBounce) this.headlightBounce.intensity = 3.0 * flicker;
-    for (const g of this.headlightGlows) g.material.opacity = flicker;
-    for (const h of this.headlightHalos) h.material.opacity = flicker;
+    for (const g of this.headlightGlows) { g.visible = headlightsOn; g.material.opacity = flicker; }
+    for (const h of this.headlightHalos) { h.visible = headlightsOn; h.material.opacity = flicker; }
     if (this.beamMat) {
       this.beamMat.uniforms["uInt"]!.value = 0.11 * flicker;
       this.beamMat.uniforms["camPos"]!.value.copy(this.camera.position);
     }
 
     // Idle exhaust drift
+    const smokeOn = this.params.scene.smokeVisible !== false && headlightsOn;
     const life = 3.4;
     for (const s of this.smokeSprites) {
+      s.visible = smokeOn;
+      if (!smokeOn) continue;
       const ud = s.userData as { off: number; rot: number; dr: number; sw: number };
       const age = ((t / life + ud.off) % 1) * life;
       const k = age / life;
@@ -992,7 +1019,7 @@ export class Documentary3DEngine {
 
     this.finalMat.uniforms["tDiffuse"]!.value = src.texture;
     this.finalMat.uniforms["fade"]!.value = smooth(t / 0.6);
-    this.finalMat.uniforms["exposure"]!.value = setup.shot.exposure;
+    this.finalMat.uniforms["exposure"]!.value = setup.shot.exposure * (this.params.scene.exposureBias ?? 1);
     this.renderer.setRenderTarget(this.rtLDR);
     this.finalQuad.render(this.renderer);
 
