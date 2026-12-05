@@ -96,9 +96,21 @@ function StudioPage() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as DocumentaryProject;
+        const parsed = JSON.parse(raw) as Partial<DocumentaryProject>;
         if (parsed && parsed.scene && Array.isArray(parsed.shots)) {
-          setProject(parsed);
+          const defaults = createDefaultProject();
+          setProject({
+            ...defaults,
+            ...parsed,
+            scene: { ...defaults.scene, ...(parsed.scene as any) },
+            assets: {
+              vehicle: { ...defaults.assets.vehicle, ...(parsed.assets?.vehicle as any) },
+              person: { ...defaults.assets.person, ...(parsed.assets?.person as any) },
+              grass: { ...defaults.assets.grass, ...(parsed.assets?.grass as any) },
+              trees: { ...defaults.assets.trees, ...(parsed.assets?.trees as any) },
+            },
+            youtube: { ...defaults.youtube, ...(parsed.youtube as any) },
+          } as DocumentaryProject);
         }
       }
     } catch {
