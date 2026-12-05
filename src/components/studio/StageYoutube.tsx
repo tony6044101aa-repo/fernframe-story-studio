@@ -25,6 +25,10 @@ export function StageYoutube({ project, onUpdatePackage }: StageYoutubeProps) {
   }
 
   async function handleRegenerate() {
+    if (!project.voiceoverScript.trim()) {
+      toast.info("Escreva ou gere a narração na etapa 2 antes de criar o pacote YouTube.");
+      return;
+    }
     setLoading(true);
     try {
       const shotsSummary = project.shots
@@ -32,7 +36,7 @@ export function StageYoutube({ project, onUpdatePackage }: StageYoutubeProps) {
         .join("; ");
       const res = await generatePkgFn({
         data: {
-          title: project.title,
+          title: project.title || "Meu Documentário 3D",
           voiceover: project.voiceoverScript,
           shotsSummary,
         },
@@ -68,9 +72,19 @@ export function StageYoutube({ project, onUpdatePackage }: StageYoutubeProps) {
         className="neon-btn-primary h-11 gap-2 rounded-xl px-6 font-semibold"
       >
         {loading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-        {loading ? "Gerando pacote..." : "Atualizar áudio e pacote YouTube"}
+        {loading ? "Gerando pacote..." : "Gerar áudio e pacote YouTube"}
       </Button>
 
+      {project.cueSheet.length === 0 && project.youtube.titles.length === 0 ? (
+        <div className="neon-panel flex w-full flex-col items-center gap-2 rounded-2xl px-6 py-10 text-center">
+          <Youtube className="size-7 text-neon-magenta" />
+          <p className="text-sm font-medium text-foreground">Pacote pronto para ser gerado</p>
+          <p className="max-w-md text-xs text-muted-foreground">
+            Assim que seu roteiro estiver pronto, clique no botão acima para criar a folha de efeitos sonoros e os textos completos para o YouTube.
+          </p>
+        </div>
+      ) : (
+        <>
       {/* Sound Cue Sheet */}
       <div className="neon-panel w-full rounded-2xl p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -217,6 +231,8 @@ export function StageYoutube({ project, onUpdatePackage }: StageYoutubeProps) {
           {project.youtube.disclosureNote}
         </p>
       </div>
+        </>
+      )}
     </section>
   );
 }

@@ -35,18 +35,18 @@ import { StageScene3D } from "@/components/studio/StageScene3D";
 import { StageExport } from "@/components/studio/StageExport";
 import { StageYoutube } from "@/components/studio/StageYoutube";
 
-const STORAGE_KEY = "nocturne_3d_studio_project_v1";
+const STORAGE_KEY = "tonny_studio_project_v2";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "NOCTURNE — Estúdio de Vídeos 3D estilo Fern" },
+      { title: "Tonny Studio — Estúdio de Vídeos 3D estilo Fern" },
       {
         name: "description",
         content:
           "Crie vídeos e aberturas documentais 3D no estilo Fern com roteiro, modelos 3D Triverse AI, direção de câmera e exportação cinematográfica.",
       },
-      { property: "og:title", content: "NOCTURNE — Estúdio de Vídeos 3D estilo Fern" },
+      { property: "og:title", content: "Tonny Studio — Estúdio de Vídeos 3D estilo Fern" },
       {
         property: "og:description",
         content:
@@ -82,7 +82,7 @@ function createInitialConnection(): TriverseConnectionState {
 }
 
 function StudioPage() {
-  const [phase, setPhase] = useState<StudioPhase>(4);
+  const [phase, setPhase] = useState<StudioPhase>(1);
   const [project, setProject] = useState<DocumentaryProject>(() => createDefaultProject());
   const [hydrated, setHydrated] = useState(false);
   const [connection, setConnection] = useState<TriverseConnectionState>(createInitialConnection);
@@ -95,7 +95,7 @@ function StudioPage() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as DocumentaryProject;
-        if (parsed && parsed.selectedIdea && parsed.scene && Array.isArray(parsed.shots)) {
+        if (parsed && parsed.scene && Array.isArray(parsed.shots)) {
           setProject(parsed);
         }
       }
@@ -251,7 +251,7 @@ function StudioPage() {
 
           <div className="space-y-2">
             <h1 className="neon-glow-title text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
-              NOCTURNE <span className="text-primary">3D</span>
+              Tonny <span className="text-primary">Studio</span>
             </h1>
             <p className="mx-auto max-w-xl text-sm text-muted-foreground sm:text-base">
               Estúdio cinematográfico para criar aberturas e documentários 3D no estilo Fern — da ideia ao vídeo final.

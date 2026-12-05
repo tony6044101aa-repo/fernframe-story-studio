@@ -423,13 +423,13 @@ export function StageScene3D({
               <Input
                 value={project.scene.titleLine1}
                 onChange={(e) => onUpdateScene({ titleLine1: e.target.value })}
-                placeholder="Linha 1 (ex: ROTA 9 — 1968)"
+                placeholder="Linha 1 da legenda"
                 className="h-9 border-border bg-background/70 font-mono text-xs"
               />
               <Input
                 value={project.scene.titleLine2}
                 onChange={(e) => onUpdateScene({ titleLine2: e.target.value })}
-                placeholder="Linha 2 (ex: 03:42 DA MANHÃ)"
+                placeholder="Linha 2 da legenda"
                 className="h-9 border-border bg-background/70 font-mono text-xs"
               />
             </div>

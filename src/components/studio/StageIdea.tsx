@@ -10,7 +10,7 @@ import { generateFernIdeas } from "@/lib/skill-ai.functions";
 
 interface StageIdeaProps {
   ideas: IdeaCandidate[];
-  selectedIdea: IdeaCandidate;
+  selectedIdea: IdeaCandidate | null;
   onIdeasGenerated: (ideas: IdeaCandidate[]) => void;
   onSelectIdea: (idea: IdeaCandidate) => void;
   onNext: () => void;
@@ -61,7 +61,7 @@ export function StageIdea({
         <Input
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          placeholder="Digite um tema (ex: desaparecimento em 1974, farol abandonado, estrada chuvosa)..."
+          placeholder="Digite o tema da sua história para gerar 4 aberturas no estilo Fern..."
           className="h-11 flex-1 border-border bg-background/70 text-center sm:text-left"
           onKeyDown={(e) => {
             if (e.key === "Enter") void handleGenerate();
@@ -77,10 +77,19 @@ export function StageIdea({
         </Button>
       </div>
 
-      <div className="grid w-full gap-4 md:grid-cols-2">
-        {ideas.map((idea) => {
-          const isSelected = idea.id === selectedIdea.id;
-          return (
+      {ideas.length === 0 ? (
+        <div className="neon-panel flex w-full flex-col items-center gap-2 rounded-2xl px-6 py-10 text-center">
+          <Sparkles className="size-7 text-primary/80" />
+          <p className="text-sm font-medium text-foreground">Nenhuma ideia criada ainda</p>
+          <p className="max-w-md text-xs text-muted-foreground">
+            Escreva um tema acima e clique em Gerar 4 ideias, ou avance para escrever seu próprio roteiro do zero.
+          </p>
+        </div>
+      ) : (
+        <div className="grid w-full gap-4 md:grid-cols-2">
+          {ideas.map((idea) => {
+            const isSelected = idea.id === selectedIdea?.id;
+            return (
             <button
               key={idea.id}
               type="button"
@@ -130,9 +139,10 @@ export function StageIdea({
                 {idea.periodNote}
               </p>
             </button>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       <Button onClick={onNext} className="neon-btn-primary h-11 gap-2 rounded-xl px-7 font-semibold">
         Continuar para Roteiro e Voz

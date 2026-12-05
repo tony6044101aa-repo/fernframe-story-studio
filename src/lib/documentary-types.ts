@@ -112,7 +112,7 @@ export interface TriverseConnectionState {
 
 export interface DocumentaryProject {
   title: string;
-  selectedIdea: IdeaCandidate;
+  selectedIdea: IdeaCandidate | null;
   ideaCandidates: IdeaCandidate[];
   voiceoverScript: string;
   srtRaw: string;
@@ -216,60 +216,23 @@ export function buildShotsFromBeats(beats: SentenceBeat[], voDuration: number): 
   return shots;
 }
 
-const DEFAULT_SCRIPT =
-  "3 de março de 1968. Três e quarenta e dois da manhã. Uma estrada vazia na Rota 9. Um sedã azul permanece ligado no acostamento, faróis rasgando a neblina. Ao lado da porta, Arthur segura um bilhete dobrado sob o limpador. A letra inclinada é inconfundível. Pertence ao irmão dele, desaparecido há quatro anos. Então, no horizonte escuro, dois faróis se acendem na distância.";
-
 export function createDefaultProject(): DocumentaryProject {
-  const est = estimateBeatsFromScript(DEFAULT_SCRIPT, 2.5);
-  const defaultIdea: IdeaCandidate = {
-    id: "idea-route-9",
-    yearAndTime: "3 de março de 1968, 03:42",
-    place: "Rota 9, estrada rural deserta",
-    character: "Arthur, motorista parado no acostamento",
-    heroObject: "Sedã 1968 ligado com bilhete no para-brisa",
-    hook: "A caligrafia no bilhete pertence ao irmão desaparecido há quatro anos — e faróis surgem no horizonte.",
-    periodNote: "Aprovado para 1968: papel manuscrito e faróis halógenos, sem celulares ou telas.",
-    isRecommended: true,
-    reason: "Abertura clássica estilo Fern: exterior noturno com neblina, 1 carro, 1 pessoa e revelação por luz.",
-  };
-
   return {
-    title: "Rota 9 — 03:42",
-    selectedIdea: defaultIdea,
-    ideaCandidates: [
-      defaultIdea,
-      {
-        id: "idea-lighthouse",
-        yearAndTime: "14 de novembro de 1962, 02:15",
-        place: "Estrada costeira de um farol desativado",
-        character: "Jonas, vigia junto à caminhonete",
-        heroObject: "Caminhonete antiga e lanterna de sinalização",
-        hook: "Um sinal em código Morse pisca da direção de um cargueiro que afundou dez anos antes.",
-        periodNote: "Aprovado para 1962: caminhonete de época e sinal luminoso analógico.",
-      },
-      {
-        id: "idea-payphone",
-        yearAndTime: "9 de outubro de 1988, 04:50",
-        place: "Posto de gasolina fechado na rodovia",
-        character: "Clara, atendente do turno da madrugada",
-        heroObject: "Cabine de orelhão sob luminária de sódio",
-        hook: "O telefone toca na mesma data todos os anos — a voz na linha sabe exatamente o que está no porta-malas.",
-        periodNote: "Aprovado para 1988: orelhão metálico e iluminação de sódio.",
-      },
-    ],
-    voiceoverScript: DEFAULT_SCRIPT,
+    title: "",
+    selectedIdea: null,
+    ideaCandidates: [],
+    voiceoverScript: "",
     srtRaw: "",
-    beats: est.beats,
-    voDuration: est.totalDuration,
+    beats: [],
+    voDuration: 0,
     assets: {
       vehicle: {
         key: "vehicle",
         label: "Veículo / Prop Herói",
         roleDescription: "Carro ou objeto principal da cena com faróis iluminados.",
-        prompt:
-          "A 1968 dark blue sedan, realistic, parked, side and front lights modelled, closed doors, clean body, textured paint. No driver, no plates, no text.",
+        prompt: "",
         source: "procedural",
-        fileName: "Sedã 1968 padrão",
+        fileName: "Modelo base",
         fitMode: "length",
         fitValue: 4.3,
         yaw: 0,
@@ -279,10 +242,9 @@ export function createDefaultProject(): DocumentaryProject {
         key: "person",
         label: "Personagem",
         roleDescription: "Figura parada com roupas fiéis à época da história.",
-        prompt:
-          "A man in 1968 clothes, dark wool coat, standing relaxed with arms at his sides, realistic proportions, textured fabric, neutral face. Full body.",
+        prompt: "",
         source: "procedural",
-        fileName: "Personagem padrão",
+        fileName: "Modelo base",
         fitMode: "height",
         fitValue: 1.8,
         yaw: 0.1,
@@ -292,9 +254,9 @@ export function createDefaultProject(): DocumentaryProject {
         key: "grass",
         label: "Grama / Vegetação",
         roleDescription: "Vegetação selvagem distribuída ao longo do acostamento.",
-        prompt: "A single clump of tall wild roadside grass, natural colours, realistic blades.",
+        prompt: "",
         source: "procedural",
-        fileName: "Vegetação padrão",
+        fileName: "Modelo base",
         fitMode: "height",
         fitValue: 0.85,
         yaw: 0,
@@ -304,16 +266,16 @@ export function createDefaultProject(): DocumentaryProject {
         key: "trees",
         label: "Árvores de Fundo",
         roleDescription: "Árvores nas margens da estrada preservando a vista da lua.",
-        prompt: "A group of three tall leafy pine trees, realistic, with textured bark and foliage.",
+        prompt: "",
         source: "procedural",
-        fileName: "Árvores noturnas padrão",
+        fileName: "Modelo base",
         fitMode: "height",
         fitValue: 14,
         yaw: 0,
         matte: true,
       },
     },
-    shots: buildShotsFromBeats(est.beats, est.totalDuration),
+    shots: buildShotsFromBeats([], 24),
     scene: {
       fogHex: "#172231",
       fogDensity: 0.02,
@@ -323,89 +285,20 @@ export function createDefaultProject(): DocumentaryProject {
       headlightFlicker: false,
       distantRevealLights: true,
       seed: 7,
-      titleLine1: "ROTA 9 — 3 MARÇO 1968",
-      titleLine2: "03:42 DA MANHÃ",
+      titleLine1: "",
+      titleLine2: "",
       titleHideAfter: 4.9,
       blackTailSec: 1.5,
     },
-    cueSheet: [
-      {
-        time: "0:00",
-        sound: "Ambiência noturna + pad grave de suspense",
-        notes: "Entra em fade-in junto com a abertura e as legendas datilografadas.",
-        sfxPrompt: "Quiet rural night ambience, crickets and light wind through grass, low dark suspense drone",
-        durationSec: 30,
-        loop: true,
-      },
-      {
-        time: "0:05",
-        sound: "Motor em marcha lenta",
-        notes: "Som contínuo de sedã antigo ligado no acostamento até o corte final.",
-        sfxPrompt: "Old 1968 sedan engine idling steadily on an empty country road at night, low rumble",
-        durationSec: 25,
-        loop: true,
-      },
-      {
-        time: "0:13",
-        sound: "Papel vibrando no vento",
-        notes: "Sutil sob a narração no plano do bilhete.",
-        sfxPrompt: "Small folded paper note rustling softly under a windshield wiper in night breeze",
-        durationSec: 4,
-        loop: false,
-      },
-      {
-        time: "0:20",
-        sound: "Carro distante se aproximando",
-        notes: "Começa quase inaudível quando os faróis surgem no horizonte.",
-        sfxPrompt: "Single distant car approaching on empty night asphalt, faint engine hum rising slowly",
-        durationSec: 8,
-        loop: false,
-      },
-      {
-        time: "Final",
-        sound: "Impacto sub-grave no corte para preto",
-        notes: "Corta o motor na última palavra; o boom entra no blackout e ressoa.",
-        sfxPrompt: "Deep cinematic thriller impact boom, heavy sub-bass hit with dark reverb tail to silence",
-        durationSec: 5,
-        loop: false,
-      },
-    ],
+    cueSheet: [],
     youtube: {
-      titles: [
-        {
-          angle: "Curiosidade",
-          text: "A Estrada às 3:42 da Manhã",
-          recommended: true,
-          why: "Cria mistério imediato sem entregar a revelação, padrão de alto CTR estilo Fern.",
-        },
-        {
-          angle: "Busca",
-          text: "Curta 3D Cinematográfico: Mistério na Rota 9",
-        },
-        {
-          angle: "História",
-          text: "Março de 1968: O Bilhete no Para-brisa",
-        },
-      ],
-      description:
-        "3 de março de 1968, 03:42 da manhã. Na Rota 9 deserta, um bilhete preso ao para-brisa carrega a caligrafia de alguém que não poderia tê-lo escrito.\n\nCurta documental 3D em formato cinema com direção noturna, narração e trilha de suspense.\n\nCréditos:\n- Modelos 3D: [Inserir créditos]\n- Trilha & Efeitos: [Inserir fonte]\n\n#Documentario3D #EstiloFern #CurtaCinematografico",
-      tags: [
-        "documentario 3d",
-        "estilo fern",
-        "animacao 3d cinematografica",
-        "misterio noturno",
-        "curta 3d",
-        "cinema widescreen",
-        "historia de suspense",
-        "suspense investigativo",
-        "storytelling 3d",
-      ],
-      thumbnailText: "03:42 AM",
-      thumbnailFrameReason:
-        "Use o close-up no personagem com fundo desfocado ou os faróis surgindo na neblina para máximo contraste.",
-      pinnedComment: "Quem você acha que está dentro do carro que acendeu os faróis na Rota 9?",
-      disclosureNote:
-        "Lembrete YouTube: se a voz ou os modelos 3D forem gerados por IA, marque a opção de conteúdo sintético/alterado no formulário de envio.",
+      titles: [],
+      description: "",
+      tags: [],
+      thumbnailText: "",
+      thumbnailFrameReason: "",
+      pinnedComment: "",
+      disclosureNote: "",
     },
   };
 }
@@ -413,7 +306,7 @@ export function createDefaultProject(): DocumentaryProject {
 export function exportSkillSceneJs(project: DocumentaryProject): string {
   const endSec = Number(((project.shots[project.shots.length - 1]?.t1 ?? 20) + project.scene.blackTailSec).toFixed(2));
   const fogInt = `0x${project.scene.fogHex.replace("#", "")}`;
-  return `// Gerado pelo NOCTURNE 3D a partir da skill 3d-documentary (seções [1], [2] e [3])
+  return `// Gerado pelo Tonny Studio
 const CFG = {
   RW: 1920, RH: 804, OW: 1920, OH: 1080,
   seed: ${project.scene.seed},

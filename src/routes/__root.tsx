@@ -82,14 +82,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "NOCTURNE — Estúdio de Vídeos 3D estilo Fern" },
+      { title: "Tonny Studio — Estúdio de Vídeos 3D estilo Fern" },
       {
         name: "description",
         content:
           "Crie aberturas cinematográficas e documentários 3D no estilo Fern com roteiro, modelos 3D, direção de câmera e exportação em um só lugar.",
       },
-      { name: "author", content: "NOCTURNE" },
-      { property: "og:title", content: "NOCTURNE — Estúdio de Vídeos 3D estilo Fern" },
+      { name: "author", content: "Tonny Studio" },
+      { property: "og:title", content: "Tonny Studio — Estúdio de Vídeos 3D estilo Fern" },
       {
         property: "og:description",
         content:

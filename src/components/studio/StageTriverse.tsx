@@ -39,7 +39,7 @@ interface StageTriverseProps {
   onNext: () => void;
 }
 
-const PKCE_STORAGE_KEY = "nocturne_triverse_pkce_verifier";
+const PKCE_STORAGE_KEY = "tonny_studio_triverse_pkce_verifier";
 
 function randomVerifier(): string {
   const bytes = new Uint8Array(48);
@@ -156,7 +156,7 @@ export function StageTriverse({
           paramsJson: JSON.stringify({
             protocolVersion: "2025-03-26",
             capabilities: {},
-            clientInfo: { name: "nocturne-studio", version: "1.0.0" },
+            clientInfo: { name: "tonny-studio", version: "1.0.0" },
           }),
         },
       });
@@ -222,6 +222,10 @@ export function StageTriverse({
     }
 
     const slot = assets[key];
+      if (!slot.prompt.trim()) {
+        toast.error("Descreva o modelo 3D antes de gerar na Triverse AI.");
+        return;
+      }
     setGeneratingKey(key);
     try {
       const genTool =
@@ -397,6 +401,7 @@ export function StageTriverse({
               value={slot.prompt}
               onChange={(e) => onUpdateAsset(slot.key, { prompt: e.target.value })}
               rows={3}
+              placeholder="Descreva o modelo 3D ou gere automaticamente na etapa de Roteiro..."
               className="resize-none border-border bg-background/65 text-xs leading-relaxed"
             />
 
