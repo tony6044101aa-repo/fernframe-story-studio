@@ -23,6 +23,13 @@ async function collectJsonResponse(systemInstructions: string, userPrompt: strin
   return fullText.trim();
 }
 
+const FERN_STYLE = `Estilo de referência: canal Fern (documentários curtos, cinematográficos, tom de caso real).
+Tom: frio, observacional, documental, matter-of-fact. Sem melodrama, sem sensacionalismo, sem moralização.
+Narração: frases curtas e claras. Detalhes concretos (hora, local, nome, objeto, clima, distância). Linguagem simples.
+Ritmo: calmo, tenso, com pausas implícitas. Parece arquivo/relato de caso.
+Proibido: "Imagine...", "Você já se perguntou...", "chocante", "inacreditável", exclamações, emojis, clichês de true crime barato.
+Títulos: curtos, específicos, inquietantes, estilo arquivo/caso (lugar, hora, objeto ou pessoa). Sem clickbait berrado.`;
+
 export const generateFernIdeas = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
@@ -34,37 +41,39 @@ export const generateFernIdeas = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const system = `Você é o motor criativo da skill 3d-documentary para vídeos documentais 3D no estilo Fern (abertura fria cinematográfica de ~30 segundos).
-Regras obrigatórias da skill:
-- Um único local construível em 3D (estrada noturna, acostamento, cais, posto rural, trilha), neblina, lua baixa.
-- Apenas 1 ou 2 personagens parados (nunca multidões, sem fogo ou simulação de água).
-- 3 a 5 ativos no total (1 veículo ou prop herói, 1 personagem, vegetação, árvores).
-- Verificação rigorosa de época: nenhum celular, tela ou placa moderna se o ano não permitir.
-- Gancho estilo arquivo de caso: carimbo de data/hora, detalhe pequeno impossível e uma revelação visual de luz/objeto.
-- Tudo em português do Brasil.`;
+    const system = `Você é o roteirista criativo de um estúdio de vídeos 3D no estilo do canal Fern.
+${FERN_STYLE}
+
+Regras da ideia (abertura de ~30s, cena 3D construível):
+- Um único local construível em 3D (estrada, acostamento, cais, posto, trilha, quarto, estacionamento, mata, etc.), atmosfera forte (noite, neblina, chuva, entardecer).
+- No máximo 1 ou 2 personagens. Sem multidões, sem fogo, sem simulação complexa de água.
+- 3 a 5 elementos visuais principais (1 objeto/veículo herói, 1 personagem, ambiente/vegetação, detalhe de fundo).
+- Coerência de época: objetos, roupas e tecnologia compatíveis com o ano.
+- Gancho estilo Fern: carimbo de data/hora + detalhe pequeno e estranho + revelação visual final contida (uma luz, um objeto, uma ausência).
+- Tudo em português do Brasil, natural e cinematográfico.`;
 
     const avoidBlock =
       data.avoid.length > 0
-        ? `\n\nJá existem estas aberturas criadas. Não repita o local, o objeto herói, o personagem nem o gancho de nenhuma delas:\n${data.avoid
+        ? `\n\nJá existem estas ideias. Não repita local, objeto herói, personagem nem gancho:\n${data.avoid
             .map((item, idx) => `${idx + 1}. ${item}`)
             .join("\n")}`
         : "";
 
-    const prompt = `Crie ${data.count} ideias diferentes de abertura documental 3D estilo Fern baseadas no tema: "${data.topic || "mistério real ou fictício em estrada noturna"}".
-Marque exatamente 1 ideia com "isRecommended": true e explique em "reason".
+    const prompt = `Crie ${data.count} ideias diferentes de abertura documental no estilo Fern com base no tema: "${data.topic || "mistério realista com atmosfera cinematográfica"}".
+Marque exatamente 1 ideia com "isRecommended": true e explique em "reason" (curto, objetivo).
 Retorne JSON no formato:
 {
   "ideas": [
     {
       "id": "string",
       "yearAndTime": "ex: 12 de agosto de 1974, 02:18",
-      "place": "local exato construível",
+      "place": "local exato e construível",
       "character": "primeiro nome + papel",
-      "heroObject": "veículo ou objeto herói",
-      "hook": "o gancho e a revelação final em 1 frase",
-      "periodNote": "verificação de época dos objetos",
+      "heroObject": "objeto ou veículo herói",
+      "hook": "gancho em 1 frase, estilo Fern, terminando com a revelação visual",
+      "periodNote": "nota curta de coerência de época",
       "isRecommended": false,
-      "reason": "opcional, apenas na recomendada"
+      "reason": "opcional, só na recomendada"
     }
   ]
 }${avoidBlock}`;
@@ -88,31 +97,39 @@ export const generateFernScriptAndPrompts = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const system = `Você é o roteirista e diretor de ativos da skill 3d-documentary (estilo Fern).
-Regras do roteiro:
-- Cerca de 70 a 82 palavras faladas em português (ritmo de 2,5 palavras/seg ≈ 30s).
-- Estrutura exata de 5 blocos: 1) Carimbo (data, hora, local), 2) Sujeito (objeto e pessoa), 3) Detalhe incitante, 4) Vínculo pessoal, 5) Virada final terminando na palavra de revelação.
-- Frases curtas, visuais, sem clichês ("Imagine", "Você já se perguntou"), sem rubricas entre colchetes.
-- Prompts de modelos 3D para Triverse AI devem estar em inglês técnico limpo (pois geradores 3D respondem melhor em inglês), respeitando a época, A-pose neutra para pessoa e sem placas/texto para o veículo.`;
+    const system = `Você é roteirista de vídeos curtos no estilo do canal Fern.
+${FERN_STYLE}
+
+Regras do roteiro (narração para ~30 segundos):
+- 70 a 90 palavras em português do Brasil (ritmo ~2,5 palavras/seg).
+- Estrutura em 5 blocos (sem rótulos no texto): 1) Carimbo (data, hora, local). 2) Sujeito (objeto/veículo e pessoa). 3) Detalhe incitante estranho. 4) Vínculo humano pequeno e concreto. 5) Virada final seca, terminando na palavra/imagem de revelação.
+- Frases curtas. Uma ideia por frase. Sem colchetes, sem rubricas, sem aspas.
+- O texto deve soar como narração gravada, não como sinopse.
+
+Também gere prompts de modelos 3D (em inglês, técnicos e limpos) para o tema:
+- Respeitar época e cenário.
+- Personagem em A-pose neutra, roupas da época, sem marcas/logos.
+- Objeto/veículo sem texto/placa legível moderna.
+- Vegetação/cenário compatíveis com o local.`;
 
     const prompt = `Ideia escolhida:
 - Data/Hora: ${data.yearAndTime}
 - Local: ${data.place}
 - Personagem: ${data.character}
-- Objeto Herói: ${data.heroObject}
+- Objeto herói: ${data.heroObject}
 - Gancho: ${data.hook}
 
 Retorne JSON no formato:
 {
-  "title": "título curto do projeto",
-  "voiceover": "texto puro da narração pronto para gravar, ~75 palavras",
-  "titleLine1": "LINHA 1 EM MAIÚSCULAS PARA LEGENDA DATILOGRAFADA",
-  "titleLine2": "LINHA 2 COM HORA/DATA",
+  "title": "título curto no estilo Fern",
+  "voiceover": "narração pronta para gravar, 70-90 palavras, tom Fern",
+  "titleLine1": "LINHA 1 CURTA EM MAIÚSCULAS (LOCAL/CASO)",
+  "titleLine2": "LINHA 2 CURTA (DATA/HORA)",
   "prompts": {
-    "vehicle": "prompt em inglês para o veículo ou objeto herói no Triverse AI",
-    "person": "prompt em inglês para o personagem em A-pose neutra com roupas da época",
-    "grass": "prompt em inglês para touceira de vegetação do local",
-    "trees": "prompt em inglês para grupo de 3 árvores compatíveis com o cenário"
+    "vehicle": "English 3D prompt for the hero object/vehicle, period-accurate, no readable text/logos",
+    "person": "English 3D prompt for the character in neutral A-pose, period-accurate clothing",
+    "grass": "English 3D prompt for environment vegetation/detail matching the location",
+    "trees": "English 3D prompt for background environment elements matching the location"
   }
 }`;
 
@@ -138,20 +155,26 @@ export const generateYoutubeAndCueSheet = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const system = `Você executa a Fase 6 da skill 3d-documentary: folha de áudio com timestamps e pacote YouTube estilo Fern em português do Brasil.
-- 3 opções de título (Curiosidade, Busca, História) com menos de 60 caracteres, recomendando 1.
-- Descrição pronta para colar (gancho nas 2 primeiras linhas, breve bastidor 3D, seção de Créditos, 3 hashtags; sem capítulos para vídeos curtos).
-- 8 a 12 tags limpas, texto de thumbnail de 1 a 3 palavras, comentário fixado e lembrete de divulgação de IA.
-- 5 a 6 cues de áudio com prompts em inglês para ElevenLabs SFX.`;
+    const system = `Você cria pacote de publicação no estilo do canal Fern (YouTube) + folha de som.
+${FERN_STYLE}
+
+Regras:
+- 3 títulos (ângulos: Curiosidade, Busca, História), todos curtos (< 60 caracteres), estilo Fern, sem clickbait barato. Marque 1 recomendado com motivo curto.
+- Descrição pronta para colar: 2 primeiras linhas = gancho frio (estilo narração), depois 1 bloco curto de contexto/bastidor, depois "Créditos" simples, depois 3 hashtags. Sem capítulos.
+- 8 a 12 tags limpas (sem spam), misturando tema/lugar/época/formato.
+- Texto de thumbnail: 1 a 3 palavras, forte e legível.
+- Comentário fixado: pergunta simples e específica (não genérica).
+- Nota de divulgação: mencionar conteúdo sintético/3D e narração quando aplicável.
+- Folha de som: 5 a 6 cues com timestamps, nome do som, nota de uso, prompt SFX em inglês (para ElevenLabs), duração e loop.`;
 
     const prompt = `Projeto: ${data.title}
 Narração: ${data.voiceover}
-Planos e tempos: ${data.shotsSummary}
+Planos/tempos: ${data.shotsSummary}
 
 Retorne JSON no formato:
 {
   "cueSheet": [
-    { "time": "0:00", "sound": "nome", "notes": "quando entra", "sfxPrompt": "english SFX prompt", "durationSec": 20, "loop": true }
+    { "time": "0:00", "sound": "nome", "notes": "quando entra e por quê", "sfxPrompt": "english SFX prompt", "durationSec": 20, "loop": true }
   ],
   "youtube": {
     "titles": [
@@ -162,9 +185,9 @@ Retorne JSON no formato:
     "description": "...",
     "tags": ["..."],
     "thumbnailText": "1-3 palavras",
-    "thumbnailFrameReason": "por que escolher esse quadro",
-    "pinnedComment": "pergunta para comentários",
-    "disclosureNote": "lembrete de divulgação de conteúdo sintético no YouTube"
+    "thumbnailFrameReason": "por que esse quadro funciona como capa",
+    "pinnedComment": "pergunta curta para comentário",
+    "disclosureNote": "aviso curto de conteúdo sintético/3D"
   }
 }`;
 
