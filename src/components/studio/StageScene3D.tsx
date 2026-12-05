@@ -21,7 +21,6 @@ import { Badge } from "@/components/ui/badge";
 import type {
   DocumentaryProject,
   SceneSettings,
-  ShotPreset,
   ShotSpec,
 } from "@/lib/documentary-types";
 import type { Documentary3DEngine } from "@/lib/scene-engine/documentary-engine";
@@ -33,16 +32,6 @@ interface StageScene3DProps {
   onCapturedStill: (still: { time: number; shotName: string; dataUrl: string }) => void;
   onNext: () => void;
 }
-
-const PRESET_LABELS: Record<ShotPreset, string> = {
-  establish: "Abertura aérea",
-  vehicle: "Plano do veículo",
-  person: "Órbita no personagem",
-  detail: "Detalhe do objeto",
-  closeup: "Close-up dramático",
-  over_shoulder: "Sobre o ombro",
-  reveal: "Revelação final",
-};
 
 function clamp(v: number, min: number, max: number) { return Math.min(max, Math.max(min, v)); }
 
@@ -287,7 +276,7 @@ export function StageScene3D({
     const engine = engineRef.current;
     if (!engine) return;
     const dataUrl = engine.captureJpeg(timeRef.current, 0.94);
-    const label = activeShot ? PRESET_LABELS[activeShot.preset] : "Quadro";
+    const label = "Quadro";
     onCapturedStill({ time: Number(timeRef.current.toFixed(2)), shotName: label, dataUrl });
     const a = document.createElement("a");
     a.href = dataUrl;
@@ -366,7 +355,7 @@ export function StageScene3D({
 
         <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2">
           <Badge className="bg-background/80 font-mono text-[11px] text-primary backdrop-blur-md">
-            {activeShot ? PRESET_LABELS[activeShot.preset] : "Corte final"}
+            Cena 3D
           </Badge>
         </div>
 
