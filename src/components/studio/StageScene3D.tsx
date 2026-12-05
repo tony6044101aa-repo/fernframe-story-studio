@@ -22,6 +22,7 @@ import type {
   ShotPreset,
   ShotSpec,
 } from "@/lib/documentary-types";
+import { SCENE_ENVIRONMENT_PRESETS, applyEnvironmentPreset } from "@/lib/documentary-types";
 import type { Documentary3DEngine } from "@/lib/scene-engine/documentary-engine";
 
 interface StageScene3DProps {
@@ -169,7 +170,7 @@ export function StageScene3D({
           Estúdio de Direção 3D
         </h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Ajuste câmeras, lentes, neblina, faróis e legendas datilografadas em tempo real no formato cinema 2.39:1.
+          Escolha o tema do ambiente, ajuste câmeras, lentes, clima e legendas em tempo real no formato cinema 2.39:1.
         </p>
       </div>
 
@@ -274,6 +275,40 @@ export function StageScene3D({
         {activeShot?.caption && (
           <p className="text-center text-xs italic text-muted-foreground">“{activeShot.caption}”</p>
         )}
+      </div>
+
+      {/* Environment / Theme */}
+      <div className="neon-panel w-full rounded-2xl p-5">
+        <h3 className="mb-3 flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary sm:justify-start">
+          <Sparkles className="size-4" />
+          Tema do cenário 3D
+        </h3>
+        <p className="mb-4 text-center text-xs text-muted-foreground sm:text-left">
+          Escolha um ambiente base para combinar com a história. Depois ajuste os detalhes abaixo.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {SCENE_ENVIRONMENT_PRESETS.map((preset) => {
+            const active = (project.scene.environment ?? "night_road") === preset.key;
+            return (
+              <button
+                key={preset.key}
+                type="button"
+                onClick={() => onUpdateScene(applyEnvironmentPreset(project.scene, preset.key))}
+                className={`rounded-xl border px-3 py-3 text-left transition-all ${
+                  active
+                    ? "border-primary bg-primary/15 text-foreground shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                    : "border-border/60 bg-background/50 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-foreground">{preset.label}</span>
+                  {active && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">Ativo</span>}
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{preset.description}</p>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Centered Controls Grid */}
