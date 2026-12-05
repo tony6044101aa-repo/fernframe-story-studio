@@ -28,7 +28,7 @@ Tom: frio, observacional, documental, matter-of-fact. Sem melodrama, sem sensaci
 Narração: frases curtas e claras. Detalhes concretos (hora, local, nome, objeto, clima, distância). Linguagem simples.
 Ritmo: calmo, tenso, com pausas implícitas. Parece arquivo/relato de caso.
 Proibido: "Imagine...", "Você já se perguntou...", "chocante", "inacreditável", exclamações, emojis, clichês de true crime barato.
-Títulos: curtos, específicos, inquietantes, estilo arquivo/caso (lugar, hora, objeto ou pessoa). Sem clickbait berrado.`;
+Títulos: curtos, factuais e específicos, estilo arquivo/caso (lugar, hora, objeto ou pessoa). Exemplo de referência de tom: "Mapping the Trump Shooting" (direto, concreto, sem clickbait). Em PT-BR, manter a mesma sobriedade (ex.: "O Último Sinal em ...", "2:17 da Manhã na ...", "O Carro que Ficou na ...").`;
 
 export const generateFernIdeas = createServerFn({ method: "POST" })
   .inputValidator((input) =>
@@ -159,7 +159,7 @@ export const generateYoutubeAndCueSheet = createServerFn({ method: "POST" })
 ${FERN_STYLE}
 
 Regras:
-- 3 títulos (ângulos: Curiosidade, Busca, História), todos curtos (< 60 caracteres), estilo Fern, sem clickbait barato. Marque 1 recomendado com motivo curto.
+- 3 títulos (ângulos: Curiosidade, Busca, História), todos curtos (< 60 caracteres), factuais e no estilo Fern (referência: "Mapping the Trump Shooting" — direto, concreto). Sem clickbait barato. Marque 1 recomendado com motivo curto.
 - Descrição pronta para colar: 2 primeiras linhas = gancho frio (estilo narração), depois 1 bloco curto de contexto/bastidor, depois "Créditos" simples, depois 3 hashtags. Sem capítulos.
 - 8 a 12 tags limpas (sem spam), misturando tema/lugar/época/formato.
 - Texto de thumbnail: 1 a 3 palavras, forte e legível.
