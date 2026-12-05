@@ -311,7 +311,7 @@ export function StageTriverse({
           Modelos 3D com Triverse AI
         </h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Conecte sua conta Triverse AI para criar modelos 3D sob medida ou envie arquivos .glb direto do seu computador.
+          Digite o prompt do modelo 3D que você quer e gere na Triverse AI, ou envie um arquivo .glb do seu computador.
         </p>
       </div>
 
@@ -411,13 +411,16 @@ export function StageTriverse({
               </Badge>
             </div>
 
-            <Textarea
-              value={slot.prompt}
-              onChange={(e) => onUpdateAsset(slot.key, { prompt: e.target.value })}
-              rows={3}
-              placeholder="Descreva o modelo 3D ou gere automaticamente na etapa de Roteiro..."
-              className="resize-none border-border bg-background/65 text-xs leading-relaxed"
-            />
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Prompt do modelo 3D</span>
+              <Textarea
+                value={slot.prompt}
+                onChange={(e) => onUpdateAsset(slot.key, { prompt: e.target.value })}
+                rows={4}
+                placeholder={`Digite o prompt para gerar este modelo 3D (ex.: "${slot.label}" no estilo/tema do seu vídeo)...`}
+                className="resize-none border-border bg-background/65 text-sm leading-relaxed"
+              />
+            </div>
 
             {(slot.key === "vehicle" || slot.key === "person") && (
               <div className="grid grid-cols-2 gap-3 pt-1">
@@ -467,7 +470,7 @@ export function StageTriverse({
                 ) : (
                   <Wand2 className="size-3.5" />
                 )}
-                Gerar na Triverse AI
+                Gerar com prompt
               </Button>
 
               <input
