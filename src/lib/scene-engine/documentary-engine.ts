@@ -324,7 +324,7 @@ export class Documentary3DEngine {
       uniforms: {
         moonDir: { value: MOON_DIR },
         horizon: { value: fogColor.clone() },
-        zenith: { value: new THREE.Color(initialParams.scene.zenithHex ?? 0x03060d) },
+        zenith: { value: new THREE.Color(this.params.scene.zenithHex ?? 0x03060d) },
       },
       vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww; }`,
       fragmentShader: SKY_FRAG,

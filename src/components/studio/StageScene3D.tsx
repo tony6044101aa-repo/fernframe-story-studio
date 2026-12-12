@@ -147,7 +147,7 @@ async function sampleVideoFrame(videoFile: File): Promise<{ avgHex: string; dark
         let dr = 0, dg = 0, db = 0, dcount = 0;
         let br = 0, bg = 0, bb = 0, bcount = 0;
         for (let i = 0; i < data.length; i += 4) {
-          const rr = data[i], gg = data[i + 1], bb2 = data[i + 2];
+          const rr = data[i] ?? 0, gg = data[i + 1] ?? 0, bb2 = data[i + 2] ?? 0;
           const lum = (rr + gg + bb2) / 3;
           r += rr; g += gg; b += bb2; count++;
           if (lum < 80) { dr += rr; dg += gg; db += bb2; dcount++; }

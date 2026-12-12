@@ -1,5 +1,6 @@
 import type { SentenceBeat } from "./srt-beats";
 import { estimateBeatsFromScript } from "./srt-beats";
+import type { StoryDocument, StoryLanguage, StoryStyle } from "./story";
 
 export type StudioPhase = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -117,6 +118,8 @@ export interface SceneEnvironmentPreset {
 }
 
 export interface SceneSettings {
+  themeText?: string;
+  referenceVideoName?: string;
   environment: SceneEnvironment;
   fogHex: string;
   fogDensity: number;
@@ -186,6 +189,9 @@ export interface TriverseConnectionState {
 }
 
 export interface DocumentaryProject {
+  style: StoryStyle;
+  language: StoryLanguage;
+  storySource?: StoryDocument;
   title: string;
   selectedIdea: IdeaCandidate | null;
   ideaCandidates: IdeaCandidate[];
@@ -263,7 +269,8 @@ export function buildShotsFromBeats(beats: SentenceBeat[], voDuration: number): 
     const bEndIdx = Math.max(bStartIdx, Math.floor(((i + 1) * beats.length) / targetCount) - 1);
     const firstBeat = beats[bStartIdx];
     const lastBeat = beats[bEndIdx];
-    const tpl = templates[i % templates.length]!;
+    const tpl = templates[i % templates.length];
+    if (!tpl) continue;
     const t0 = i === 0 ? 0 : (shots[i - 1]?.t1 ?? firstBeat?.start ?? 0);
     const t1 =
       i === targetCount - 1
@@ -293,6 +300,8 @@ export function buildShotsFromBeats(beats: SentenceBeat[], voDuration: number): 
 
 export function createDefaultProject(): DocumentaryProject {
   return {
+    style: "rick-clips",
+    language: "pt-BR",
     title: "",
     selectedIdea: null,
     ideaCandidates: [],

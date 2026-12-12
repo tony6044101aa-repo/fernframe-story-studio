@@ -46,6 +46,7 @@ export function StageIdea({
   const generateIdeasFn = useServerFn(generateFernIdeas);
 
   async function handleGenerate(mode: GenerateMode) {
+    if (!topic.trim()) { toast.error("Escreva um tema para gerar ideias."); return; }
     setBusyMode(mode);
     try {
       const avoid =
@@ -106,7 +107,7 @@ export function StageIdea({
         <Input
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
-          placeholder="Digite o tema da sua história para gerar aberturas no estilo Fern..."
+          placeholder="Digite o tema da sua história…"
           className="h-11 flex-1 border-border bg-background/70 text-center sm:text-left"
           onKeyDown={(e) => {
             if (e.key === "Enter") void handleGenerate(ideas.length > 0 ? "more" : "replace");

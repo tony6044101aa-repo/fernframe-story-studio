@@ -33,7 +33,10 @@ import { estimateBeatsFromScript, parseSrtToBeats } from "@/lib/srt-beats";
 import { StageIdea } from "@/components/studio/StageIdea";
 import { StageScript } from "@/components/studio/StageScript";
 import { StageTriverse } from "@/components/studio/StageTriverse";
-import { StageScene3D } from "@/components/studio/StageScene3D";
+import { StageStoryPreview } from "@/components/studio/StageStoryPreview";
+import { StoryControls } from "@/components/studio/StoryControls";
+import { storyToProject } from "@/lib/story";
+import { Button } from "@/components/ui/button";
 import { StageExport } from "@/components/studio/StageExport";
 import { StageYoutube } from "@/components/studio/StageYoutube";
 
@@ -42,17 +45,17 @@ const STORAGE_KEY = "tonny_studio_project_v2";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Tonny Studio — Estúdio de Vídeos 3D estilo Fern" },
+      { title: "Tonny Studio — Rick Clips, Fern e Zelva" },
       {
         name: "description",
         content:
-          "Crie vídeos e aberturas documentais 3D no estilo Fern com roteiro, modelos 3D Triverse AI, direção de câmera e exportação cinematográfica.",
+          "Crie histórias animadas em Rick Clips, Fern e Zelva com roteiro, personagens e direção de cena no Tonny Studio.",
       },
-      { property: "og:title", content: "Tonny Studio — Estúdio de Vídeos 3D estilo Fern" },
+      { property: "og:title", content: "Tonny Studio — Rick Clips, Fern e Zelva" },
       {
         property: "og:description",
         content:
-          "Estúdio neon centralizado para criar documentários 3D no estilo Fern da ideia ao vídeo final.",
+          "Seu estúdio de histórias animadas em Rick Clips, Fern e Zelva, da ideia ao vídeo.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -64,8 +67,8 @@ export const Route = createFileRoute("/")({
 const PHASES: { id: StudioPhase; label: string; icon: typeof Sparkles }[] = [
   { id: 1, label: "Ideia", icon: Sparkles },
   { id: 2, label: "Roteiro", icon: FileText },
-  { id: 3, label: "Triverse 3D", icon: Box },
-  { id: 4, label: "Cena 3D", icon: Film },
+  { id: 3, label: "Modelos 3D", icon: Box },
+  { id: 4, label: "Cena", icon: Film },
   { id: 5, label: "Exportar", icon: Video },
   { id: 6, label: "YouTube", icon: Youtube },
 ];
@@ -226,6 +229,10 @@ function StudioPage() {
     const fresh = createDefaultProject();
     setProject(fresh);
     setStills([]);
+    setPhase(1);
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setAudioUrl(null);
+    setAudioFileName(null);
     localStorage.removeItem(STORAGE_KEY);
     toast.success("Novo projeto restaurado.");
   }
@@ -236,7 +243,8 @@ function StudioPage() {
         {/* Centered Neon Header */}
         <header className="flex w-full flex-col items-center gap-4 text-center">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => setPhase(3)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition-colors ${
@@ -251,16 +259,17 @@ function StudioPage() {
                 <Plug className="size-3.5" />
               )}
               {connection.status === "verified" ? "Triverse AI conectada" : "Conectar Triverse AI"}
-            </button>
+            </Button>
 
-            <button
+            <Button
+              variant="ghost"
               type="button"
               onClick={handleResetProject}
               className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
             >
               <RotateCcw className="size-3" />
               Reiniciar projeto
-            </button>
+            </Button>
           </div>
 
           <div className="space-y-2">
@@ -268,7 +277,7 @@ function StudioPage() {
               Tonny <span className="text-primary">Studio</span>
             </h1>
             <p className="mx-auto max-w-xl text-sm text-muted-foreground sm:text-base">
-              Estúdio cinematográfico para criar aberturas e documentários 3D no estilo Fern — da ideia ao vídeo final.
+              Histórias animadas em Rick Clips, Fern e Zelva — da ideia ao vídeo final.
             </p>
           </div>
 
@@ -281,7 +290,8 @@ function StudioPage() {
               const Icon = step.icon;
               const active = phase === step.id;
               return (
-                <button
+                <Button
+                  variant="ghost"
                   key={step.id}
                   type="button"
                   onClick={() => setPhase(step.id)}
@@ -293,9 +303,9 @@ function StudioPage() {
                 >
                   <Icon className="size-3.5" />
                   <span>
-                    {step.id}. {step.label}
+                    {step.id}. {step.id === 3 && project.style === "zelva" ? "Arte e clipes" : step.label}
                   </span>
-                </button>
+                </Button>
               );
             })}
           </nav>
@@ -303,6 +313,7 @@ function StudioPage() {
 
         {/* Centered Active Workspace */}
         <main className="w-full pb-10">
+          <div className="mb-6"><StoryControls project={project} onChange={patch => setProject(prev => ({ ...prev, ...patch }))} onImport={story => { setProject(storyToProject(story)); setStills([]); setPhase(4); }} /></div>
           {phase === 1 && (
             <StageIdea
               ideas={project.ideaCandidates}
@@ -344,10 +355,9 @@ function StudioPage() {
           )}
 
           {phase === 4 && (
-            <StageScene3D
+            <StageStoryPreview
               project={project}
-              onUpdateScene={handleUpdateScene}
-              onUpdateShot={handleUpdateShot}
+              onStoryChange={story => setProject(storyToProject(story))}
               onCapturedStill={(still) => setStills((prev) => [still, ...prev])}
               onNext={() => setPhase(5)}
             />
